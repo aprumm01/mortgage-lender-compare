@@ -136,6 +136,11 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
 .cmp .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
 .foot{padding:16px 20px;border-top:1px solid var(--rule);color:var(--ink2);font-size:14px}
 
+.opt{border:1px solid var(--rule);border-radius:10px;padding:14px;display:grid;gap:10px;margin-bottom:12px}
+.opt .oin{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end}
+.opt .lab{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
+.opt .osum{margin:0;font-size:14px;max-width:70ch}
+.opt .oact{display:flex;gap:8px;flex-wrap:wrap}
 .mini{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--ink);color:var(--on-ink);font-weight:700}
 .mini span{color:var(--on-ink2);font-weight:400}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;background:var(--ink);color:var(--on-ink);padding:8px 8px 8px 16px;border-radius:10px;z-index:60;max-width:calc(100vw - 32px)}
@@ -274,14 +279,15 @@ function blank(keepScenario){
   return {id:null,savedAt:null,
     lender:{name:"",type:"Bank",contact:"",quoteDate:today()},
     scenario:sc,
-    pricing:{rate:6.5,parRate:"",pointsPct:0,creditsPct:0,apr:""},
+    pricing:{rate:6.5,parRate:"",pointsPct:0,creditsPct:0,apr:"",targetRate:""},
     fees:{origination:0,underwriting:0,processing:0,application:0,other:0,thirdParty:0},
     lock:{days:45,cost:0,floatDown:"unknown",floatCost:0,floatTrigger:""},
     broker:{model:"na",amount:0},
-    checks:{},notes:""};
+    checks:{},options:[],notes:""};
 }
 var S=null;
 S=load(STORE_DRAFT,null)||blank(false);
+if(!S.options)S.options=[];
 
 function get(path){return path.split(".").reduce(function(o,k){return o&&o[k]},S)}
 function set(path,v){var ks=path.split("."),last=ks.pop();ks.reduce(function(o,k){return o[k]},S)[last]=v}
@@ -379,6 +385,11 @@ function buildSheet(){
       hint:"Only if the lender gave you a rate above par. A credit is cash toward your closing costs. It does not lower your rate. Section J on the Loan Estimate."})+
     fnum("pricing.apr","APR",{suf:"%",min:0,max:15,step:0.001,cls:"full",hint:"Page 3 of the Loan Estimate. For reference only."}));
 
+  h+=section("Rate options","Ask the lender for a few rates and what each one costs. The page shows what each saves and whether it pays off over the years you will keep the loan.","subOpts",
+    fnum("pricing.targetRate","A rate you would like to get to",{suf:"%",min:2,max:10,step:0.125,cls:"full",hint:"Optional. Type it to see what that rate is worth to you before you ask what it costs."})+
+    '<div class="field full"><p class="readout" data-out="targetRead" aria-live="polite"></p></div>'+
+    '<div class="field full"><span class="lab">Options this lender quoted</span><div id="optList"></div><div class="row"><button class="btn small" type="button" data-act="addopt">Add a rate option</button></div></div>');
+
   h+=section("Fees","Section A on the Loan Estimate. These are set by the lender and are the ones you can negotiate.","subFees",
     fpair("fees.origination","origPct","Origination fee",{slider:false,w:300,
       boxes:box("$","",'id="%ID%" data-bind="fees.origination"',"Origination fee in dollars")+box("","%",'data-derive="origPct"',"Origination fee percent of loan"),
@@ -424,11 +435,50 @@ var DERIVE={
   creditsUsd:{get:function(){return calc(S).creditsUsd},set:function(v){var l=calc(S).loan;S.pricing.creditsPct=l?Math.round(v/l*100*10000)/10000:0},dp:0},
   origPct:{get:function(){var l=calc(S).loan;return l?num(S.fees.origination)/l*100:0},set:function(v){S.fees.origination=Math.round(calc(S).loan*v/100)},dp:3}
 };
+function getDerive(key){
+  if(key.indexOf("optUsd:")===0){
+    var i=parseInt(key.split(":")[1],10);
+    return {get:function(){var o=S.options[i];return o?calc(S).loan*num(o.pts)/100:0},
+      set:function(v){var l=calc(S).loan;if(S.options[i])S.options[i].pts=l?Math.round(v/l*100*10000)/10000:0},dp:0};
+  }
+  return DERIVE[key];
+}
+function renderOptions(){
+  var box=$("#optList");if(!box)return;
+  if(!S.options.length){box.innerHTML='<p class="hint" style="margin:0 0 12px">No options yet. Add each rate the lender offered, with the points it costs.</p>';return}
+  box.innerHTML=S.options.map(function(o,i){
+    return '<div class="opt"><div class="oin">'+
+      '<div><label class="lab" for="o'+i+'r">Rate</label><div class="num"><input id="o'+i+'r" type="number" inputmode="decimal" step="0.125" min="0" data-bind="options.'+i+'.rate"><span>%</span></div></div>'+
+      '<div><label class="lab" for="o'+i+'p">Points (negative is a credit)</label><div class="num"><input id="o'+i+'p" type="number" inputmode="decimal" step="0.125" data-bind="options.'+i+'.pts"><span>%</span></div></div>'+
+      '<div><label class="lab" for="o'+i+'u">Cost in dollars</label><div class="num"><span>$</span><input id="o'+i+'u" type="number" inputmode="decimal" step="1" data-derive="optUsd:'+i+'"></div></div></div>'+
+      '<p class="osum" data-oo="'+i+'"></p>'+
+      '<div class="oact"><button class="btn small" type="button" data-act="useopt" data-i="'+i+'">Use this rate above</button><button class="btn small ghost" type="button" data-act="rmopt" data-i="'+i+'">Remove</button></div></div>';
+  }).join("");
+}
+function optSummary(o){
+  var c=calc(S),par=num(S.pricing.parRate),term=num(S.scenario.term)||30,hy=c.horizon,r=num(o.rate);
+  if(!r)return "Enter a rate to see what it costs and saves.";
+  var pm=pmt(r,term*12,c.loan),cost=c.loan*num(o.pts)/100,t="Payment "+money(pm)+" a month.";
+  if(!par)return t+" Add the starting rate (par) above to see savings and break-even.";
+  var sv=pmt(par,term*12,c.loan)-pm;
+  if(cost>0){
+    if(sv<=0.5)return t+" That is not lower than par, so "+money(cost)+" in points buys nothing. Check the rate.";
+    var be=cost/sv;
+    return t+" Saves "+money(sv)+" a month for "+money(cost)+" upfront. Pays for itself in "+Math.ceil(be)+" months"+(be/12<=hy?", inside your "+hy+" years.":", which is longer than your "+hy+" years.")+" Roughly "+money(sv*12*hy)+" is the most worth paying for this rate over "+hy+" years.";
+  }
+  if(cost<0){
+    var extra=-sv*12*hy,credit=-cost;
+    return t+" The lender gives "+money(credit)+" toward closing costs and you pay "+money(-sv)+" more a month. Over "+hy+" years that is "+money(extra)+" extra, so "+(credit>=extra?"you come out "+money(credit-extra)+" ahead.":"it costs you "+money(extra-credit)+" net.");
+  }
+  if(Math.abs(sv)>=0.5)return t+" That differs from par but no points or credit are entered. Check the quote.";
+  return t+" This is par.";
+}
 function fmtDp(v,dp){var r=Math.round(v*Math.pow(10,dp))/Math.pow(10,dp);return String(r)}
 
 /* ---------- render outputs ---------- */
 var activeEl=null;
 function refresh(src){
+  if(!src)renderOptions();
   $$("[data-bind]").forEach(function(el){
     if(el===src)return;
     var v=get(el.dataset.bind);
@@ -437,7 +487,7 @@ function refresh(src){
   });
   $$("[data-derive]").forEach(function(el){
     if(el===src)return;
-    var d=DERIVE[el.dataset.derive];el.value=fmtDp(d.get(),d.dp);
+    var d=getDerive(el.dataset.derive);el.value=fmtDp(d.get(),d.dp);
   });
   $$("[data-check]").forEach(function(el){var c=S.checks[el.dataset.check];el.checked=!!(c&&c.d);el.closest(".q").classList.toggle("done",!!(c&&c.d))});
   $$("[data-note]").forEach(function(el){if(el===src)return;var c=S.checks[el.dataset.note];el.value=c&&c.n?c.n:""});
@@ -460,6 +510,14 @@ function refresh(src){
     if(k==="subFees")t=money(c.feesSum)+" lender fees";
     if(k==="subLock")t=num(S.lock.days)+" days";
     if(k==="pointUnit")t=money(c.loan*0.01);
+    if(k==="subOpts")t=S.options.length+(S.options.length===1?" option":" options");
+    if(k==="targetRead"){
+      var tg=num(S.pricing.targetRate),pr=num(S.pricing.parRate),tm=num(S.scenario.term)||30;
+      if(!tg)t="Type a rate you would like to get to.";
+      else if(!pr)t="Add the starting rate (par) first so there is something to compare to.";
+      else if(tg>=pr)t="That is not below par. Points lower a rate. Credits raise it.";
+      else{var sv0=pmt(pr,tm*12,c.loan)-pmt(tg,tm*12,c.loan);t="Going from "+pr+"% to "+tg+"% would save "+money(sv0)+" a month. Over "+hy+" years that adds up to "+money(sv0*12*hy)+", which is roughly the most it makes sense to pay in points for it. Ask each lender what it costs, then add their answer below."}
+    }
     if(k==="rateRead"){
       var par=num(S.pricing.parRate),rt=num(S.pricing.rate),d=rt-par,r3=function(x){return String(parseFloat(x.toFixed(3)))};
       if(!par)t="Enter the starting rate above to see how far this lender moved your rate.";
@@ -477,6 +535,7 @@ function refresh(src){
     }
     e.textContent=t;
   });
+  $$("[data-oo]").forEach(function(e){var o=S.options[parseInt(e.dataset.oo,10)];e.textContent=o?optSummary(o):""});
   CHECKS.forEach(function(g){var n=g.items.filter(function(it){return S.checks[it[0]]&&S.checks[it[0]].d}).length;var e=$('[data-grp="'+g.g.replace(/"/g,'\\"')+'"]');if(e)e.textContent=n+" of "+g.items.length});
   var hz=$("#hz");if(hz&&hz!==src)hz.value=hy;
 }
@@ -493,7 +552,7 @@ document.addEventListener("input",function(e){
     if(path==="scenario.term"||path==="lock.floatDown"||path==="broker.model"||t.tagName==="SELECT")v=(path==="scenario.term")?parseInt(t.value,10):t.value;
     set(path,v);
   }else if(t.dataset.derive){
-    var d=DERIVE[t.dataset.derive];d.set(t.value===""?0:parseFloat(t.value));
+    var d=getDerive(t.dataset.derive);d.set(t.value===""?0:parseFloat(t.value));
   }else if(t.dataset.check){
     var k=t.dataset.check;S.checks[k]=S.checks[k]||{};S.checks[k].d=t.checked;
   }else if(t.dataset.note){
@@ -559,6 +618,10 @@ function reportMd(r,hy){
   L.push("- Broker pay: "+typeLabel);
   L.push("- Lock: "+num(r.lock.days)+" days, "+money(num(r.lock.cost)));
   L.push("- Float-down: "+fd+(r.lock.floatDown==="paid"?" ("+money(num(r.lock.floatCost))+")":"")+(r.lock.floatTrigger?", trigger: "+r.lock.floatTrigger:""));
+  if(r.options&&r.options.length){
+    L.push("","## Rate options quoted","","| Rate | Points | Cost | Monthly payment |","|---|---|---|---|");
+    r.options.forEach(function(o){var l=c.loan,tm=num(r.scenario.term)||30;L.push("| "+num(o.rate)+"% | "+num(o.pts)+"% | "+money(l*num(o.pts)/100)+" | "+money(pmt(num(o.rate),tm*12,l))+" |")});
+  }
   L.push("","## Questions asked ("+progress(r)+" of "+TOTAL_Q+" answered)","");
   CHECKS.forEach(function(g){
     L.push("### "+g.g,"");
@@ -625,8 +688,11 @@ function renderSaved(){
 }
 document.addEventListener("click",function(e){
   var b=e.target.closest("[data-act]");if(!b)return;
+  if(b.dataset.act==="addopt"){var tg=S.pricing.targetRate;S.options.push({rate:(tg===""||tg==null)?"":tg,pts:""});renderOptions();refresh(b);persist();return}
+  if(b.dataset.act==="rmopt"){S.options.splice(parseInt(b.dataset.i,10),1);renderOptions();refresh(b);persist();return}
+  if(b.dataset.act==="useopt"){var o=S.options[parseInt(b.dataset.i,10)],p=num(o.pts);S.pricing.rate=num(o.rate);S.pricing.pointsPct=p>0?p:0;S.pricing.creditsPct=p<0?-p:0;refresh(b);persist();say("Applied "+num(o.rate)+"% to Rate and points.");return}
   var id=b.dataset.id,list=reports(),r=list.find(function(x){return x.id===id});
-  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));save(STORE_DRAFT,S);location.hash="#/new"}
+  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));if(!S.options)S.options=[];save(STORE_DRAFT,S);location.hash="#/new"}
   if(b.dataset.act==="dl"&&r){download(slug(r.lender.name)+"-"+r.lender.quoteDate+".md",reportMd(r,load(STORE_HZ,7)))}
   if(b.dataset.act==="del"&&r){
     putReports(list.filter(function(x){return x.id!==id}));updateCount();renderSaved();
