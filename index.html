@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lender comparison worksheet</title>
+<meta name="description" content="Enter each mortgage lender's quote, track the questions you asked, and compare real costs side by side.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fog:oklch(94.5% 0.010 245); --paper:oklch(98.8% 0.004 245); --ink:oklch(22% 0.045 255); --ink2:oklch(44% 0.040 255); --rule:oklch(86% 0.016 245);
+  --blue:oklch(50% 0.20 264); --blue-tint:oklch(93% 0.040 264); --green:oklch(52% 0.12 165); --green-tint:oklch(94% 0.050 165); --green-deep:oklch(38% 0.09 165); --red:oklch(52% 0.17 28);
+  --on-ink:oklch(97% 0.006 250); --on-ink2:oklch(80% 0.025 255); --on-ink-rule:oklch(97% 0.006 250 / .18);
+  --ok-on-ink:oklch(85% 0.12 165); --bad-on-ink:oklch(80% 0.11 25);
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Geist","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fog);color:var(--ink);font:400 16px/1.55 var(--body);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;letter-spacing:-0.01em}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* top bar */
+.bar{background:var(--paper);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:20}
+.bar .wrap{display:flex;align-items:center;gap:24px;min-height:60px;flex-wrap:wrap}
+.brand{font:800 20px var(--display);letter-spacing:-0.02em;margin-right:auto}
+.tabs{display:flex;gap:4px}
+.tab{appearance:none;border:0;background:none;padding:10px 14px;border-radius:8px;font-weight:500;color:var(--ink2);text-decoration:none}
+.tab[aria-current="page"]{background:var(--ink);color:var(--on-ink)}
+.tab:hover:not([aria-current]){background:var(--fog)}
+.tab .count{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--blue-tint);color:var(--blue);font-size:13px;text-align:center}
+.tab[aria-current="page"] .count{background:var(--paper);color:var(--ink)}
+
+/* page head */
+.head{padding:36px 0 20px}
+.head h1{font-size:clamp(30px,4.5vw,48px);max-width:18ch}
+.head p{max-width:62ch;color:var(--ink2);margin:12px 0 0}
+
+/* buttons */
+.btn{border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);padding:10px 16px;border-radius:8px;font-weight:600;min-height:44px}
+.btn:hover{background:var(--fog)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--on-ink)}
+.btn.primary:hover{background:oklch(42% 0.20 264)}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.small{padding:6px 12px;min-height:44px;font-size:14px}
+.btn.ghost{border-color:var(--rule)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start;padding-bottom:120px}
+.sheet{background:var(--paper);border:1px solid var(--rule);border-radius:14px}
+.sec{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;padding:28px;border-top:1px solid var(--rule)}
+.sec:first-child{border-top:0}
+.sec-h h2{font-size:21px}
+.sec-h p{margin:8px 0 0;color:var(--ink2);font-size:14px}
+.sub{display:inline-block;margin-top:12px;padding:3px 10px;border-radius:99px;background:var(--blue-tint);color:var(--blue);font-weight:600;font-size:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;align-content:start}
+.full{grid-column:1/-1}
+.field label,.field .lab{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.hint{margin:6px 0 0;color:var(--ink2);font-size:13px;line-height:1.45}
+.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--blue);height:28px}
+.num{display:flex;align-items:center;border:1.5px solid var(--rule);border-radius:8px;background:var(--paper);padding:0 10px;min-height:44px}
+.num:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint)}
+.num span{color:var(--ink2);font-weight:500}
+.num input{border:0;outline:0;background:none;font:inherit;width:100%;min-width:0;padding:8px 6px;text-align:right}
+.num.w{width:132px;flex:none}
+.pair{display:flex;gap:10px}
+.pair .num{flex:1;min-width:0}
+input[type=text],input[type=date],select,textarea{font:inherit;color:inherit;width:100%;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;min-height:44px;background:var(--paper)}
+input[type=text]:focus,input[type=date]:focus,select:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint)}
+textarea{min-height:110px;resize:vertical}
+
+/* checklist */
+.cgroup{margin-bottom:24px}
+.cgroup:last-child{margin-bottom:0}
+.cgroup h3{font-size:17px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.cgroup h3 small{font:500 13px var(--body);color:var(--ink2)}
+.q{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--rule)}
+.q input[type=checkbox]{width:22px;height:22px;margin:3px 0 0;accent-color:var(--green)}
+.q .t{font-weight:500}
+.q.done .t{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--rule)}
+.q .why{font-size:13px;color:var(--ink2);margin:2px 0 8px}
+.q input[type=text]{min-height:38px;padding:6px 10px;font-size:14px}
+
+/* tally */
+.tally{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;background:var(--ink);color:var(--on-ink);border-radius:14px;padding:24px;line-height:1.65}
+.tally h2{font-size:15px;font-weight:500;font-family:var(--body);color:var(--on-ink2);letter-spacing:0}
+.tally .big{font:800 clamp(40px,5vw,54px)/1 var(--display);letter-spacing:-0.03em;margin:8px 0 2px}
+.tally .unit{color:var(--on-ink2);font-size:14px}
+.tally dl{margin:20px 0 0;display:grid;gap:12px}
+.tally .line{display:flex;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--on-ink-rule)}
+.tally dt{color:var(--on-ink2);font-size:14px}
+.tally dd{margin:0;font-weight:600;text-align:right}
+.tally dd.pos{color:var(--ok-on-ink)}
+.tally dd.neg{color:var(--bad-on-ink)}
+.tally .hz{margin-top:20px;padding-top:16px;border-top:1px solid var(--on-ink-rule)}
+.tally .hz label{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:600;margin-bottom:4px}
+.tally input[type=range]{width:100%;accent-color:oklch(78% 0.12 264);height:28px}
+.tally .note{font-size:13px;color:var(--on-ink2);margin:10px 0 0}
+.tally .actions{display:grid;gap:10px;margin-top:20px}
+.tally .btn{border-color:var(--on-ink);background:transparent;color:var(--on-ink)}
+.tally .btn:hover{background:oklch(97% 0.006 250 / .12)}
+.tally .btn.primary{background:var(--on-ink);color:var(--ink)}
+.tally .btn.primary:hover{background:oklch(88% 0.02 255)}
+.tally :focus-visible{outline-color:var(--on-ink)}
+.status{min-height:22px;margin:10px 0 0;font-size:14px;color:var(--ok-on-ink)}
+.status.err{color:var(--bad-on-ink)}
+
+/* saved */
+.empty{padding:48px 28px;text-align:center}
+.empty h2{font-size:24px;margin-bottom:8px}
+.empty p{color:var(--ink2);max-width:46ch;margin:0 auto 18px}
+.hzbox{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--rule)}
+.hzbox label{font-weight:600}
+.hzbox input[type=range]{flex:1;min-width:180px;max-width:360px;accent-color:var(--blue)}
+.scroll{overflow-x:auto}
+table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
+.cmp th,.cmp td{padding:12px 16px;text-align:right;border-top:1px solid var(--rule);vertical-align:top;white-space:nowrap}
+.cmp thead th{border-top:0;vertical-align:bottom;white-space:normal;min-width:170px}
+.cmp th:first-child,.cmp td:first-child{text-align:left;position:sticky;left:0;background:var(--paper);font-weight:600;min-width:170px;z-index:1}
+.cmp .lname{font:700 18px var(--display)}
+.cmp .ltype{font-size:13px;color:var(--ink2);font-weight:400}
+.cmp td.best{background:var(--green-tint);color:var(--green-deep);font-weight:700}
+.cmp td.best::after{content:" (lowest)";font-weight:500;font-size:12px}
+.cmp tr.grp th{background:var(--fog);text-align:left;font:600 13px var(--body);color:var(--ink2);padding:8px 16px}
+.cmp .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+.foot{padding:16px 20px;border-top:1px solid var(--rule);color:var(--ink2);font-size:14px}
+
+.mini{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--ink);color:var(--on-ink);font-weight:700}
+.mini span{color:var(--on-ink2);font-weight:400}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;background:var(--ink);color:var(--on-ink);padding:8px 8px 8px 16px;border-radius:10px;z-index:60;max-width:calc(100vw - 32px)}
+.toast button{background:none;border:0;color:var(--on-ink);font-weight:700;text-decoration:underline;min-height:44px;padding:0 12px}
+.toast :focus-visible{outline-color:var(--on-ink)}
+[hidden]{display:none!important}
+@media (max-width:960px){
+  .grid{grid-template-columns:1fr}
+  .tally{position:static;max-height:none;overflow:visible}
+  .mini{display:flex}
+  .toast{bottom:76px}
+  .sec{grid-template-columns:1fr;gap:16px}
+}
+@media (max-width:560px){
+  .fields{grid-template-columns:1fr}
+  .sec{padding:20px}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="brand">Lender worksheet</div>
+    <nav class="tabs" aria-label="Pages">
+      <a class="tab" id="tab-new" href="#/new">New quote</a>
+      <a class="tab" id="tab-saved" href="#/saved">Saved lenders<span class="count" id="savedCount">0</span></a>
+    </nav>
+  </div>
+</header>
+
+<!-- PAGE 1 -->
+<main id="page-new" class="wrap" hidden>
+  <div class="head">
+    <h1>Put every lender's quote on the same footing</h1>
+    <p>Fill this in while you are on the phone or reading a Loan Estimate. Keep the home price, down payment, and term the same for every lender so the totals compare fairly. Your entries save in this browser as you type.</p>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="sheet" id="sheet"></div>
+    </div>
+
+    <aside class="tally" aria-label="Quote totals">
+      <h2>Monthly principal and interest</h2>
+      <div class="big" id="o-pmt">$0</div>
+      <div class="unit">per month, before taxes, insurance, and PMI</div>
+      <dl>
+        <div class="line"><dt>Loan amount</dt><dd id="o-loan">$0</dd></div>
+        <div class="line"><dt>Lender costs due at closing</dt><dd id="o-upfront">$0</dd></div>
+        <div class="line"><dt>Interest over <span class="hzy">7</span> years</dt><dd id="o-int">$0</dd></div>
+        <div class="line"><dt>Total cost of borrowing</dt><dd id="o-total">$0</dd></div>
+        <div class="line"><dt id="o-be-l">Points break-even</dt><dd id="o-be">n/a</dd></div>
+        <div class="line"><dt>Questions answered</dt><dd id="o-prog">0 of 0</dd></div>
+      </dl>
+      <div class="hz">
+        <label for="hz">How long will you keep this loan? <span><span class="hzy">7</span> yrs</span></label>
+        <input type="range" id="hz" min="1" max="30" step="1" data-bind="scenario.horizon">
+        <p class="note">Total cost of borrowing is lender costs plus interest paid over this time. Third-party fees (appraisal, title) are the same at every lender and are left out.</p>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnSave" type="button">Save this lender</button>
+        <button class="btn" id="btnDownload" type="button">Download report (.md)</button>
+        <button class="btn" id="btnNext" type="button">Start next lender</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </aside>
+  </div>
+</main>
+
+<!-- PAGE 2 -->
+<main id="page-saved" class="wrap" hidden>
+  <div class="head">
+    <h1>Saved lenders</h1>
+    <p>Every lender you save appears here next to the others. The best value in each row is highlighted. Costs are recalculated from your saved entries using the horizon below, so every lender is measured over the same number of years.</p>
+  </div>
+  <div class="sheet" id="savedSheet" style="margin-bottom:120px"></div>
+</main>
+
+<div class="mini" id="mini"><div><span>Monthly P&amp;I </span><b id="m-pmt">$0</b></div><div><span>Total cost </span><b id="m-total">$0</b></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- helpers ---------- */
+var STORE_REPORTS="mlc.reports.v1", STORE_DRAFT="mlc.draft.v1", STORE_HZ="mlc.hz.v1";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var usd=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+function money(n){return isFinite(n)?usd.format(Math.round(n)):"n/a"}
+function num(x){var v=parseFloat(x);return isFinite(v)?v:0}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function load(k,fallback){try{var v=localStorage.getItem(k);return v?JSON.parse(v):fallback}catch(e){return fallback}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+
+/* ---------- checklist content ---------- */
+var CHECKS=[
+ {g:"Pricing",items:[
+  ["par","What is today's par rate (no points, no credits) for my loan type and credit tier?","Every other number is priced off this one. Enter it under Pricing."],
+  ["pts","What do 1 point and 2 points cost, and how far does each lower the rate?","Points are not the same size at every lender."],
+  ["cred","What lender credit would I get if I took a higher rate?","Shows how much of a low-fee quote is paid for by the rate."],
+  ["writ","Can you send a written Loan Estimate today for this exact scenario?","Verbal quotes cannot be compared."],
+  ["tier","Is this quote based on my credit score range, down payment, and occupancy?","Pricing moves in tiers. A small change can reprice the loan."]]},
+ {g:"Fees",items:[
+  ["secA","What is the total in Section A (origination charges)?","Origination, underwriting, processing, and application fees live here."],
+  ["waive","Which of those fees can be reduced or waived?","Lender fees are negotiable. Third-party fees mostly are not."],
+  ["match","Will you match a competing Loan Estimate?","Bring the lowest written quote you have."],
+  ["appfee","Is there an application fee, and is it refundable?","Ask before you apply, not after."],
+  ["prepay","Is there a prepayment penalty?","You want no."]]},
+ {g:"Broker pay (skip if you are dealing with a lender directly)",items:[
+  ["bmodel","Are you paid by me or by the lender on this loan?","Borrower-paid shows as an origination fee. Lender-paid is built into the rate."],
+  ["bamt","What is your exact compensation in dollars or percent?","Enter it under Broker pay."],
+  ["bwrit","Will you confirm that in writing?","It should match the Loan Estimate."],
+  ["bboth","Can you show me the quote both ways?","Lets you compare a lender-paid rate to a borrower-paid rate."]]},
+ {g:"Rate lock",items:[
+  ["lockd","How long is the lock, and what does it cost?","Longer locks can cost more. Match it to your closing date."],
+  ["fd","Do you offer a float-down, what does it cost, and how far must rates fall?","Record the answers under Rate lock."],
+  ["ext","What does a lock extension cost if closing slips?","Delays are common."]]},
+ {g:"Process and programs",items:[
+  ["pmi","If I put down less than 20%, what is the PMI quote?","PMI can move your payment as much as the rate."],
+  ["dpa","Do you work with first-time buyer or down payment assistance programs?","Your state housing finance agency may have one."],
+  ["aff","Am I required to use your affiliated title or insurance company?","You can shop Section C services."],
+  ["serv","Will you keep servicing the loan or sell it?","Selling is common. Just know who you will pay."],
+  ["time","What is your typical time to close, and how often do you close on time?","A late close can cost you a lock extension."],
+  ["pull","Is this a hard credit pull, and will it count with my other lender inquiries?","Mortgage inquiries within a short window count as one."]]}
+];
+var TOTAL_Q=CHECKS.reduce(function(n,g){return n+g.items.length},0);
+
+/* ---------- state ---------- */
+function blank(keepScenario){
+  var sc=keepScenario&&S?JSON.parse(JSON.stringify(S.scenario)):{price:550000,down:110000,term:30,horizon:7};
+  return {id:null,savedAt:null,
+    lender:{name:"",type:"Bank",contact:"",quoteDate:today()},
+    scenario:sc,
+    pricing:{rate:6.5,parRate:"",pointsPct:0,creditsPct:0,apr:""},
+    fees:{origination:0,underwriting:0,processing:0,application:0,other:0,thirdParty:0},
+    lock:{days:45,cost:0,floatDown:"unknown",floatCost:0,floatTrigger:""},
+    broker:{model:"na",amount:0},
+    checks:{},notes:""};
+}
+var S=null;
+S=load(STORE_DRAFT,null)||blank(false);
+
+function get(path){return path.split(".").reduce(function(o,k){return o&&o[k]},S)}
+function set(path,v){var ks=path.split("."),last=ks.pop();ks.reduce(function(o,k){return o[k]},S)[last]=v}
+
+/* ---------- math ---------- */
+function pmt(rate,n,P){var i=rate/1200;if(P<=0)return 0;if(i===0)return P/n;return P*i/(1-Math.pow(1+i,-n))}
+function interestOver(rate,term,P,months){
+  var i=rate/1200,p=pmt(rate,term*12,P),bal=P,sum=0,m=Math.min(months,term*12);
+  for(var k=0;k<m;k++){var it=bal*i;sum+=it;bal-=(p-it)}
+  return sum;
+}
+function calc(r,horizonYears){
+  var sc=r.scenario,pr=r.pricing,f=r.fees,lk=r.lock,br=r.broker;
+  var price=num(sc.price),down=num(sc.down),term=num(sc.term)||30;
+  var loan=Math.max(0,price-down);
+  var rate=num(pr.rate),par=num(pr.parRate);
+  var pointsUsd=loan*num(pr.pointsPct)/100, creditsUsd=loan*num(pr.creditsPct)/100;
+  var feesSum=num(f.origination)+num(f.underwriting)+num(f.processing)+num(f.application)+num(f.other);
+  var brokerFee=br.model==="borrower"?num(br.amount):0;
+  var lockCost=num(lk.cost)+(lk.floatDown==="paid"?num(lk.floatCost):0);
+  var upfront=feesSum+brokerFee+pointsUsd-creditsUsd+lockCost;
+  var payment=pmt(rate,term*12,loan);
+  var hy=horizonYears||num(sc.horizon)||7;
+  var interest=interestOver(rate,term,loan,hy*12);
+  var out={loan:loan,payment:payment,pointsUsd:pointsUsd,creditsUsd:creditsUsd,feesSum:feesSum,brokerFee:brokerFee,lockCost:lockCost,
+    upfront:upfront,interest:interest,total:upfront+interest,thirdParty:num(f.thirdParty),horizon:hy,
+    be:null,bePer:null,creditExtra:null};
+  if(par>0&&par>rate&&out.pointsUsd>0){
+    var save_=pmt(par,term*12,loan)-payment;
+    if(save_>0){out.be=out.pointsUsd/save_;}
+    if(num(pr.pointsPct)>0)out.bePer=(par-rate)/num(pr.pointsPct);
+  }
+  if(par>0&&rate>par&&out.creditsUsd>0){out.creditExtra=payment-pmt(par,term*12,loan)}
+  return out;
+}
+function progress(r){var n=0;for(var k in r.checks){if(r.checks[k]&&r.checks[k].d)n++}return n}
+
+/* ---------- field builders ---------- */
+function fnum(path,label,o){
+  o=o||{};var step=o.step||1,min=o.min==null?0:o.min,max=o.max==null?1000000:o.max;
+  var pre=o.pre?'<span aria-hidden="true">'+o.pre+'</span>':"",suf=o.suf?'<span aria-hidden="true">'+o.suf+'</span>':"";
+  var id="f_"+path.replace(/\./g,"_");
+  var slider=o.slider?'<input type="range" data-bind="'+path+'" min="'+min+'" max="'+max+'" step="'+step+'" aria-label="'+esc(label)+' slider">':"";
+  return '<div class="field '+(o.cls||"")+'"><label for="'+id+'">'+label+'</label><div class="ctl">'+slider+
+    '<div class="num w">'+pre+'<input id="'+id+'" type="number" inputmode="decimal" data-bind="'+path+'" min="'+min+'" step="'+step+'">'+suf+'</div></div>'+
+    (o.hint?'<p class="hint">'+o.hint+'</p>':"")+'</div>';
+}
+function fpair(path,derive,label,o){
+  /* stored value is 'path'; a second box shows or edits it in the other unit */
+  var id="f_"+path.replace(/\./g,"_");
+  var slider='<input type="range" data-'+(o.sliderOn==="derive"?'derive="'+derive+'"':'bind="'+path+'"')+' min="'+o.min+'" max="'+o.max+'" step="'+o.step+'" aria-label="'+esc(label)+' slider">';
+  return '<div class="field full"><label for="'+id+'">'+label+'</label><div class="ctl">'+(o.slider===false?"":slider)+
+    '<div class="pair" style="flex:none;width:'+(o.w||280)+'px;max-width:100%">'+o.boxes.replace("%ID%",id)+'</div></div>'+(o.hint?'<p class="hint">'+o.hint+'</p>':"")+'</div>';
+}
+function ftext(path,label,o){
+  o=o||{};var id="f_"+path.replace(/\./g,"_");
+  return '<div class="field '+(o.cls||"")+'"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+(o.type||"text")+'" data-bind="'+path+'"'+(o.ph?' placeholder="'+esc(o.ph)+'"':"")+'>'+(o.hint?'<p class="hint">'+o.hint+'</p>':"")+'</div>';
+}
+function fsel(path,label,opts,o){
+  o=o||{};var id="f_"+path.replace(/\./g,"_");
+  return '<div class="field '+(o.cls||"")+'"><label for="'+id+'">'+label+'</label><select id="'+id+'" data-bind="'+path+'">'+
+    opts.map(function(x){return '<option value="'+x[0]+'">'+esc(x[1])+'</option>'}).join("")+'</select>'+(o.hint?'<p class="hint">'+o.hint+'</p>':"")+'</div>';
+}
+function box(pre,suf,attr,label){return '<div class="num">'+(pre?'<span aria-hidden="true">'+pre+'</span>':"")+'<input type="number" inputmode="decimal" step="any" min="0" '+attr+' aria-label="'+label+'">'+(suf?'<span aria-hidden="true">'+suf+'</span>':"")+'</div>'}
+
+function section(title,blurb,sub,fields){
+  return '<section class="sec"><div class="sec-h"><h2>'+title+'</h2><p>'+blurb+'</p>'+(sub?'<span class="sub" data-out="'+sub+'"></span>':"")+'</div><div class="fields">'+fields+'</div></section>';
+}
+
+function buildSheet(){
+  var h="";
+  h+=section("Lender","Who you are talking to and when. The quote date matters because rates change daily.","",
+    ftext("lender.name","Lender or broker name",{ph:"For example, Campus Credit Union",cls:"full"})+
+    fsel("lender.type","Type",[["Bank","Bank"],["Credit union","Credit union"],["Online lender","Online lender"],["Mortgage broker","Mortgage broker"],["Builder lender","Builder's lender"],["Other","Other"]])+
+    ftext("lender.quoteDate","Quote date",{type:"date"})+
+    ftext("lender.contact","Loan officer and contact",{ph:"Name, phone, or email",cls:"full"}));
+
+  h+=section("Your scenario","Keep these the same for every lender. Starting the next lender keeps this section for you.","subScenario",
+    fnum("scenario.price","Home price",{pre:"$",min:100000,max:1000000,step:5000,slider:true,cls:"full"})+
+    fpair("scenario.down","downPct","Down payment",{min:3,max:50,step:0.5,sliderOn:"derive",w:300,
+      boxes:box("$","",'id="%ID%" data-bind="scenario.down"',"Down payment in dollars")+box("","%",'data-derive="downPct"',"Down payment percent"),
+      hint:"Under 20% down usually adds mortgage insurance. Ask each lender for the PMI quote."})+
+    fsel("scenario.term","Loan term",[["30","30 years"],["20","20 years"],["15","15 years"]])+
+    '<div class="field"><span class="lab">Loan amount</span><div class="num"><span>$</span><input type="text" readonly aria-label="Loan amount" data-out-val="loan"></div></div>');
+
+  h+=section("Rate and points","Points lower the rate and cost cash now. Credits raise the rate and give cash back. Par is the rate with neither.","subPricing",
+    fnum("pricing.rate","Interest rate",{suf:"%",min:2,max:10,step:0.125,slider:true,cls:"full",hint:"Use the rate on the Loan Estimate."})+
+    fnum("pricing.parRate","Par rate (zero points, zero credits)",{suf:"%",min:2,max:10,step:0.125,hint:"Optional, but it unlocks break-even and the cost per point."})+
+    fnum("pricing.apr","APR",{suf:"%",min:0,max:15,step:0.001,hint:"Page 3 of the Loan Estimate. For reference only."})+
+    fpair("pricing.pointsPct","pointsUsd","Discount points paid",{min:0,max:4,step:0.125,w:300,
+      boxes:box("","%",'id="%ID%" data-bind="pricing.pointsPct"',"Points as percent of loan")+box("$","",'data-derive="pointsUsd"',"Points in dollars"),
+      hint:"One point is 1% of the loan amount."})+
+    fpair("pricing.creditsPct","creditsUsd","Lender credits received",{min:0,max:3,step:0.125,w:300,
+      boxes:box("","%",'id="%ID%" data-bind="pricing.creditsPct"',"Credits as percent of loan")+box("$","",'data-derive="creditsUsd"',"Credits in dollars"),
+      hint:"Section J on the Loan Estimate. A credit means part of the low closing cost is paid for by a higher rate."}));
+
+  h+=section("Fees","Section A on the Loan Estimate. These are set by the lender and are the ones you can negotiate.","subFees",
+    fpair("fees.origination","origPct","Origination fee",{slider:false,w:300,
+      boxes:box("$","",'id="%ID%" data-bind="fees.origination"',"Origination fee in dollars")+box("","%",'data-derive="origPct"',"Origination fee percent of loan"),
+      hint:"Does not lower your rate. Ask to have it reduced or waived."})+
+    fnum("fees.underwriting","Underwriting fee",{pre:"$",step:50})+
+    fnum("fees.processing","Processing fee",{pre:"$",step:50})+
+    fnum("fees.application","Application fee",{pre:"$",step:50})+
+    fnum("fees.other","Other lender fees",{pre:"$",step:50})+
+    fnum("fees.thirdParty","Third-party costs (Sections B and C)",{pre:"$",step:100,cls:"full",hint:"Appraisal, title, and similar. Shown in your report but left out of the comparison."}));
+
+  h+=section("Broker pay","Only if you are working with a broker. A broker is paid by you or by the lender, never both.","",
+    fsel("broker.model","Who pays the broker",[["na","Not using a broker"],["borrower","I pay the broker"],["lender","The lender pays (built into the rate)"]],{cls:"full"})+
+    fnum("broker.amount","Broker fee if you pay",{pre:"$",step:100,cls:"full",hint:"Added to your lender costs when you are the one paying."}));
+
+  h+=section("Rate lock","How long the rate is guaranteed, and whether it can fall if the market does.","subLock",
+    fnum("lock.days","Lock length (days)",{min:15,max:120,step:15,slider:true,cls:"full"})+
+    fnum("lock.cost","Lock cost",{pre:"$",step:50})+
+    fsel("lock.floatDown","Float-down",[["unknown","Not asked yet"],["none","Not offered"],["free","Offered, free"],["paid","Offered, for a fee"]])+
+    fnum("lock.floatCost","Float-down fee",{pre:"$",step:50,hint:"Counted only if the float-down is for a fee."})+
+    ftext("lock.floatTrigger","How far must rates fall to use it?",{ph:"For example, at least 0.25%"}));
+
+  var c="";
+  CHECKS.forEach(function(g){
+    c+='<div class="cgroup"><h3>'+esc(g.g)+'<small data-grp="'+esc(g.g)+'"></small></h3>';
+    g.items.forEach(function(it){
+      c+='<div class="q" data-q="'+it[0]+'"><input type="checkbox" id="c_'+it[0]+'" data-check="'+it[0]+'" aria-describedby="w_'+it[0]+'">'+
+        '<div><label class="t" for="c_'+it[0]+'">'+esc(it[1])+'</label><p class="why" id="w_'+it[0]+'">'+esc(it[2])+'</p>'+
+        '<input type="text" data-note="'+it[0]+'" placeholder="Their answer" aria-label="Answer: '+esc(it[1])+'"></div></div>';
+    });
+    c+='</div>';
+  });
+  h+='<section class="sec"><div class="sec-h"><h2>Questions to ask</h2><p>Check each one off as you get an answer and jot down what they said.</p></div><div>'+c+'</div></section>';
+
+  h+=section("Notes","Anything else worth remembering about this lender.","",
+    '<div class="field full"><label for="f_notes">Notes</label><textarea id="f_notes" data-bind="notes"></textarea></div>');
+  $("#sheet").innerHTML=h;
+}
+
+/* ---------- derived inputs ---------- */
+var DERIVE={
+  downPct:{get:function(){var p=num(S.scenario.price);return p?num(S.scenario.down)/p*100:0},set:function(v){S.scenario.down=Math.round(num(S.scenario.price)*v/100)},dp:1},
+  pointsUsd:{get:function(){return calc(S).pointsUsd},set:function(v){var l=calc(S).loan;S.pricing.pointsPct=l?Math.round(v/l*100*1000)/1000:0},dp:0},
+  creditsUsd:{get:function(){return calc(S).creditsUsd},set:function(v){var l=calc(S).loan;S.pricing.creditsPct=l?Math.round(v/l*100*1000)/1000:0},dp:0},
+  origPct:{get:function(){var l=calc(S).loan;return l?num(S.fees.origination)/l*100:0},set:function(v){S.fees.origination=Math.round(calc(S).loan*v/100)},dp:3}
+};
+function fmtDp(v,dp){var r=Math.round(v*Math.pow(10,dp))/Math.pow(10,dp);return String(r)}
+
+/* ---------- render outputs ---------- */
+var activeEl=null;
+function refresh(src){
+  $$("[data-bind]").forEach(function(el){
+    if(el===src)return;
+    var v=get(el.dataset.bind);
+    if(el.tagName==="SELECT")el.value=String(v);
+    else el.value=(v===""||v==null)?(el.type==="range"?0:""):v;
+  });
+  $$("[data-derive]").forEach(function(el){
+    if(el===src)return;
+    var d=DERIVE[el.dataset.derive];el.value=fmtDp(d.get(),d.dp);
+  });
+  $$("[data-check]").forEach(function(el){var c=S.checks[el.dataset.check];el.checked=!!(c&&c.d);el.closest(".q").classList.toggle("done",!!(c&&c.d))});
+  $$("[data-note]").forEach(function(el){if(el===src)return;var c=S.checks[el.dataset.note];el.value=c&&c.n?c.n:""});
+
+  var c=calc(S), hy=c.horizon;
+  var set_=function(sel,t){var e=$(sel);if(e)e.textContent=t};
+  set_("#o-pmt",money(c.payment));set_("#o-loan",money(c.loan));set_("#o-upfront",money(c.upfront));
+  set_("#o-int",money(c.interest));set_("#o-total",money(c.total));set_("#m-pmt",money(c.payment));set_("#m-total",money(c.total));
+  $$(".hzy").forEach(function(e){e.textContent=hy});
+  var be=$("#o-be"),bl=$("#o-be-l");be.className="";
+  if(c.be!=null){bl.textContent="Points break-even";be.textContent=Math.ceil(c.be)+" months ("+(c.be/12).toFixed(1)+" yrs)";be.className=c.be/12<=hy?"pos":"neg"}
+  else if(c.creditExtra!=null){bl.textContent="Extra per month for credit";be.textContent=money(c.creditExtra);be.className="neg"}
+  else {bl.textContent="Points break-even";be.textContent=num(S.pricing.parRate)>0?"no points paid":"add par rate"}
+  var done=progress(S);set_("#o-prog",done+" of "+TOTAL_Q);
+  $$("[data-out-val='loan']").forEach(function(e){e.value=Math.round(c.loan).toLocaleString("en-US")});
+  $$("[data-out]").forEach(function(e){
+    var k=e.dataset.out,t="";
+    if(k==="subScenario")t=money(c.loan)+" loan";
+    if(k==="subPricing")t=num(S.pricing.rate)+"% rate";
+    if(k==="subFees")t=money(c.feesSum)+" lender fees";
+    if(k==="subLock")t=num(S.lock.days)+" days";
+    e.textContent=t;
+  });
+  CHECKS.forEach(function(g){var n=g.items.filter(function(it){return S.checks[it[0]]&&S.checks[it[0]].d}).length;var e=$('[data-grp="'+g.g.replace(/"/g,'\\"')+'"]');if(e)e.textContent=n+" of "+g.items.length});
+  var hz=$("#hz");if(hz&&hz!==src)hz.value=hy;
+}
+var saveTimer;
+function persist(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){save(STORE_DRAFT,S)},250)}
+
+/* ---------- events ---------- */
+document.addEventListener("input",function(e){
+  var t=e.target;
+  if(t.dataset.bind){
+    var path=t.dataset.bind,v;
+    if(t.type==="number"||t.type==="range")v=t.value===""?"":parseFloat(t.value);
+    else v=t.value;
+    if(path==="scenario.term"||path==="lock.floatDown"||path==="broker.model"||t.tagName==="SELECT")v=(path==="scenario.term")?parseInt(t.value,10):t.value;
+    set(path,v);
+  }else if(t.dataset.derive){
+    var d=DERIVE[t.dataset.derive];d.set(t.value===""?0:parseFloat(t.value));
+  }else if(t.dataset.check){
+    var k=t.dataset.check;S.checks[k]=S.checks[k]||{};S.checks[k].d=t.checked;
+  }else if(t.dataset.note){
+    var n=t.dataset.note;S.checks[n]=S.checks[n]||{};S.checks[n].n=t.value;
+  }else return;
+  refresh(t);persist();
+});
+document.addEventListener("change",function(e){if(e.target.dataset&&(e.target.dataset.check||e.target.tagName==="SELECT"))e.target.dispatchEvent(new Event("input",{bubbles:true}))});
+
+var toastT;
+function toast(msg,undo){
+  var t=$("#toast");t.textContent="";var m=document.createElement("span");m.textContent=msg;t.appendChild(m);
+  if(undo){var b=document.createElement("button");b.type="button";b.textContent="Undo";b.addEventListener("click",function(){undo();t.hidden=true;clearTimeout(toastT)});t.appendChild(b)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},8000);
+}
+function say(msg,err){var s=$("#status");s.textContent=msg;s.className="status"+(err?" err":"");clearTimeout(say.t);say.t=setTimeout(function(){s.textContent=""},5000)}
+
+/* ---------- reports ---------- */
+function reports(){return load(STORE_REPORTS,[])}
+function putReports(a){return save(STORE_REPORTS,a)}
+function saveCurrent(){
+  if(!S.lender.name.trim()){say("Enter the lender's name before saving.",true);var n=$("#f_lender_name");if(n)n.focus();return false}
+  var a=reports();
+  if(!S.id){S.id=uid()}
+  S.savedAt=new Date().toISOString();
+  var snap=JSON.parse(JSON.stringify(S)),i=a.findIndex(function(r){return r.id===S.id});
+  if(i>=0)a[i]=snap;else a.push(snap);
+  if(!putReports(a)){say("This browser would not save the report. Download it instead.",true);return false}
+  save(STORE_DRAFT,S);updateCount();
+  say("Saved "+S.lender.name+". See it under Saved lenders.");return true;
+}
+function updateCount(){$("#savedCount").textContent=reports().length}
+
+function slug(s){return (s||"lender").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"lender"}
+function download(name,text,type){
+  var b=new Blob([text],{type:type||"text/markdown"}),u=URL.createObjectURL(b),a=document.createElement("a");
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},500);
+}
+function cell(t){return String(t==null?"":t).replace(/\|/g,"\\|").replace(/\r?\n/g," ")}
+function reportMd(r,hy){
+  var c=calc(r,hy),L=[];
+  var typeLabel={na:"Not using a broker",borrower:"Borrower pays the broker",lender:"Lender pays the broker (built into rate)"}[r.broker.model];
+  var fd={unknown:"Not asked",none:"Not offered",free:"Offered, free",paid:"Offered, for a fee"}[r.lock.floatDown];
+  L.push("# "+(r.lender.name||"Unnamed lender")+" quote","");
+  L.push("- Quote date: "+r.lender.quoteDate);L.push("- Type: "+r.lender.type);
+  if(r.lender.contact)L.push("- Contact: "+r.lender.contact);
+  L.push("","## Scenario","","| Item | Value |","|---|---|");
+  L.push("| Home price | "+money(num(r.scenario.price))+" |","| Down payment | "+money(num(r.scenario.down))+" ("+(num(r.scenario.price)?(num(r.scenario.down)/num(r.scenario.price)*100).toFixed(1):0)+"%) |","| Loan amount | "+money(c.loan)+" |","| Term | "+r.scenario.term+" years |");
+  L.push("","## Rate and cost summary","","| Item | Value |","|---|---|");
+  L.push("| Interest rate | "+num(r.pricing.rate)+"% |");
+  if(num(r.pricing.parRate)>0)L.push("| Par rate | "+num(r.pricing.parRate)+"% |");
+  if(num(r.pricing.apr)>0)L.push("| APR | "+num(r.pricing.apr)+"% |");
+  L.push("| Discount points | "+num(r.pricing.pointsPct)+"% ("+money(c.pointsUsd)+") |","| Lender credits | "+num(r.pricing.creditsPct)+"% ("+money(c.creditsUsd)+") |");
+  L.push("| Monthly principal and interest | "+money(c.payment)+" |","| Lender costs due at closing | "+money(c.upfront)+" |","| Interest over "+c.horizon+" years | "+money(c.interest)+" |","| **Total cost of borrowing over "+c.horizon+" years** | **"+money(c.total)+"** |");
+  if(c.be!=null)L.push("| Points break-even | "+Math.ceil(c.be)+" months ("+(c.be/12).toFixed(1)+" years) |");
+  if(c.bePer!=null)L.push("| Rate reduction per point | "+c.bePer.toFixed(3)+"% |");
+  if(c.creditExtra!=null)L.push("| Extra monthly payment from credits | "+money(c.creditExtra)+" |");
+  L.push("| Third-party costs (not compared) | "+money(c.thirdParty)+" |");
+  L.push("","## Lender fees (Section A)","","| Fee | Amount |","|---|---|");
+  L.push("| Origination | "+money(num(r.fees.origination))+" |","| Underwriting | "+money(num(r.fees.underwriting))+" |","| Processing | "+money(num(r.fees.processing))+" |","| Application | "+money(num(r.fees.application))+" |","| Other | "+money(num(r.fees.other))+" |");
+  if(c.brokerFee)L.push("| Broker fee (borrower-paid) | "+money(c.brokerFee)+" |");
+  L.push("","## Broker and rate lock","");
+  L.push("- Broker pay: "+typeLabel);
+  L.push("- Lock: "+num(r.lock.days)+" days, "+money(num(r.lock.cost)));
+  L.push("- Float-down: "+fd+(r.lock.floatDown==="paid"?" ("+money(num(r.lock.floatCost))+")":"")+(r.lock.floatTrigger?", trigger: "+r.lock.floatTrigger:""));
+  L.push("","## Questions asked ("+progress(r)+" of "+TOTAL_Q+" answered)","");
+  CHECKS.forEach(function(g){
+    L.push("### "+g.g,"");
+    g.items.forEach(function(it){var c2=r.checks[it[0]]||{};L.push("- ["+(c2.d?"x":" ")+"] "+it[1]+(c2.n?"\n  - Answer: "+c2.n.replace(/\n/g," "):""))});
+    L.push("");
+  });
+  if(r.notes)L.push("## Notes","",r.notes,"");
+  L.push("---","Costs are estimates from the numbers you entered. Confirm everything against the lender's written Loan Estimate.");
+  return L.join("\n");
+}
+function compareMd(list,hy){
+  var L=["# Lender comparison","","Costs measured over "+hy+" years. Third-party fees excluded.","",
+    "| Lender | Rate | Points / credits | Monthly P&I | Lender costs at closing | Total cost over "+hy+" yrs |","|---|---|---|---|---|---|"];
+  list.forEach(function(r){var c=calc(r,hy);
+    L.push("| "+cell(r.lender.name)+" | "+num(r.pricing.rate)+"% | "+num(r.pricing.pointsPct)+"% pts / "+num(r.pricing.creditsPct)+"% cr | "+money(c.payment)+" | "+money(c.upfront)+" | "+money(c.total)+" |")});
+  L.push("");
+  list.forEach(function(r){L.push("---","",reportMd(r,hy),"")});
+  return L.join("\n");
+}
+
+/* ---------- saved page ---------- */
+function renderSaved(){
+  var list=reports(),root=$("#savedSheet");
+  if(!list.length){
+    root.innerHTML='<div class="empty"><h2>No lenders saved yet</h2><p>Fill in a quote on the New quote page, then choose Save this lender. It will show up here beside every other lender.</p><a class="btn primary" href="#/new" style="display:inline-block;text-decoration:none;line-height:24px">Enter a quote</a></div>';
+    return;
+  }
+  var hy=load(STORE_HZ,7);
+  var cs=list.map(function(r){return calc(r,hy)});
+  var loans=cs.map(function(c){return Math.round(c.loan)}).filter(function(v,i,a){return a.indexOf(v)===i});
+  function best(key,arr){var m=Math.min.apply(null,arr);return arr.map(function(v){return v===m&&arr.length>1})}
+  function row(label,vals,fmt,bestArr){return '<tr><th scope="row">'+label+'</th>'+vals.map(function(v,i){return '<td'+(bestArr&&bestArr[i]?' class="best"':"")+'>'+fmt(v,i)+'</td>'}).join("")+'</tr>'}
+  function grp(t){return '<tr class="grp"><th colspan="'+(list.length+1)+'" scope="colgroup">'+t+'</th></tr>'}
+  var id=function(v){return esc(v)};
+  var h='<div class="hzbox"><label for="hz2">Compare over <span id="hz2v">'+hy+'</span> years</label><input id="hz2" type="range" min="1" max="30" step="1" value="'+hy+'"><span style="color:var(--ink2);font-size:14px">How long you expect to keep the loan.</span></div>';
+  h+='<div class="scroll"><table class="cmp"><caption class="sr" style="position:absolute;left:-9999px">Saved lender comparison</caption><thead><tr><th scope="col"></th>'+
+    list.map(function(r,i){return '<th scope="col"><div class="lname">'+esc(r.lender.name)+'</div><div class="ltype">'+esc(r.lender.type)+', quoted '+esc(r.lender.quoteDate)+'</div>'+
+      '<div class="acts"><button class="btn small" data-act="edit" data-id="'+r.id+'">Open</button><button class="btn small" data-act="dl" data-id="'+r.id+'">.md</button><button class="btn small danger" data-act="del" data-id="'+r.id+'">'+"Delete"+'</button></div></th>'}).join("")+'</tr></thead><tbody>';
+  h+=grp("What you pay");
+  h+=row("Total cost over "+hy+" years",cs.map(function(c){return c.total}),money,best("t",cs.map(function(c){return c.total})));
+  h+=row("Monthly principal and interest",cs.map(function(c){return c.payment}),money,best("p",cs.map(function(c){return c.payment})));
+  h+=row("Lender costs at closing",cs.map(function(c){return c.upfront}),money,best("u",cs.map(function(c){return c.upfront})));
+  h+=row("Interest over "+hy+" years",cs.map(function(c){return c.interest}),money,best("i",cs.map(function(c){return c.interest})));
+  h+=grp("Pricing");
+  h+=row("Interest rate",list.map(function(r){return num(r.pricing.rate)}),function(v){return v+"%"},best("r",list.map(function(r){return num(r.pricing.rate)})));
+  h+=row("Par rate",list.map(function(r){return num(r.pricing.parRate)}),function(v){return v?v+"%":"not entered"});
+  h+=row("APR",list.map(function(r){return num(r.pricing.apr)}),function(v){return v?v+"%":"not entered"});
+  h+=row("Points paid",cs.map(function(c,i){return list[i].pricing.pointsPct}),function(v,i){return num(v)+"% ("+money(cs[i].pointsUsd)+")"});
+  h+=row("Lender credits",cs.map(function(c,i){return list[i].pricing.creditsPct}),function(v,i){return num(v)+"% ("+money(cs[i].creditsUsd)+")"});
+  h+=row("Points break-even",cs.map(function(c){return c.be}),function(v){return v==null?"n/a":Math.ceil(v)+" months"});
+  h+=grp("Fees and terms");
+  h+=row("Lender fees (Section A)",cs.map(function(c){return c.feesSum}),money,best("f",cs.map(function(c){return c.feesSum})));
+  h+=row("Broker pay",list.map(function(r){return r.broker.model}),function(v,i){return v==="borrower"?"You pay "+money(num(list[i].broker.amount)):v==="lender"?"Lender pays":"No broker"});
+  h+=row("Lock",list.map(function(r){return r.lock}),function(v){return num(v.days)+" days, "+money(num(v.cost))});
+  h+=row("Float-down",list.map(function(r){return r.lock.floatDown}),function(v){return {unknown:"Not asked",none:"Not offered",free:"Free",paid:"For a fee"}[v]});
+  h+=row("Questions answered",list.map(function(r){return progress(r)}),function(v){return v+" of "+TOTAL_Q});
+  h+=grp("Scenario");
+  h+=row("Loan amount",cs.map(function(c){return c.loan}),money);
+  h+=row("Term",list.map(function(r){return r.scenario.term}),function(v){return v+" years"});
+  h+='</tbody></table></div>';
+  if(loans.length>1)h+='<div class="foot" style="color:var(--red)">These lenders were quoted on different loan amounts, so the totals are not an exact like-for-like comparison.</div>';
+  h+='<div class="foot"><div class="row"><button class="btn" id="btnAll" type="button">Download comparison (.md)</button><button class="btn ghost" id="btnBackup" type="button">Back up all (.json)</button><label class="btn ghost" style="display:inline-block;margin:0">Restore backup<input id="restore" type="file" accept="application/json" hidden></label></div><p class="hint" style="margin-top:10px">Saved lenders live in this browser only. Download a backup before clearing browser data or switching computers.</p><p class="status" id="status2" role="status" aria-live="polite" style="color:var(--green)"></p></div>';
+  root.innerHTML=h;
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;
+  var id=b.dataset.id,list=reports(),r=list.find(function(x){return x.id===id});
+  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));save(STORE_DRAFT,S);location.hash="#/new"}
+  if(b.dataset.act==="dl"&&r){download(slug(r.lender.name)+"-"+r.lender.quoteDate+".md",reportMd(r,load(STORE_HZ,7)))}
+  if(b.dataset.act==="del"&&r){
+    putReports(list.filter(function(x){return x.id!==id}));updateCount();renderSaved();
+    toast("Deleted "+r.lender.name+".",function(){var a=reports();a.push(r);putReports(a);updateCount();if(route()==="saved")renderSaved()});
+  }
+});
+document.addEventListener("input",function(e){
+  if(e.target.id==="hz2"){var v=parseInt(e.target.value,10);save(STORE_HZ,v);$("#hz2v").textContent=v;renderSaved();var n=$("#hz2");if(n)n.focus()}
+});
+document.addEventListener("click",function(e){
+  if(e.target.id==="btnAll"){var l=reports();download("lender-comparison-"+today()+".md",compareMd(l,load(STORE_HZ,7)))}
+  if(e.target.id==="btnBackup"){download("lender-worksheet-backup-"+today()+".json",JSON.stringify(reports(),null,2),"application/json")}
+});
+document.addEventListener("change",function(e){
+  if(e.target.id!=="restore"||!e.target.files[0])return;
+  var fr=new FileReader();fr.onload=function(){
+    var msg=$("#status2");
+    try{var inc=JSON.parse(fr.result);if(!Array.isArray(inc))throw 0;
+      var cur=reports();inc.forEach(function(r){if(!r||!r.id||!r.lender)return;var i=cur.findIndex(function(x){return x.id===r.id});if(i>=0)cur[i]=r;else cur.push(r)});
+      putReports(cur);updateCount();renderSaved();var m2=$("#status2");if(m2)m2.textContent="Restored "+inc.length+" lender(s)."}
+    catch(err){if(msg){msg.style.color="var(--red)";msg.textContent="That file is not a worksheet backup. Choose a .json file you downloaded from this page."}}
+  };fr.readAsText(e.target.files[0]);
+});
+
+/* ---------- buttons on page 1 ---------- */
+$("#btnSave").addEventListener("click",saveCurrent);
+$("#btnDownload").addEventListener("click",function(){
+  if(!S.lender.name.trim()){say("Enter the lender's name before downloading.",true);var n=$("#f_lender_name");if(n)n.focus();return}
+  download(slug(S.lender.name)+"-"+S.lender.quoteDate+".md",reportMd(S));say("Downloaded the report.");
+});
+$("#btnNext").addEventListener("click",function(){
+  var prev=JSON.parse(JSON.stringify(S)),hadWork=S.lender.name.trim()||progress(S)>0;
+  S=blank(true);save(STORE_DRAFT,S);refresh(null);window.scrollTo({top:0});
+  if(hadWork)toast("Started the next lender. Your scenario carried over.",function(){S=prev;save(STORE_DRAFT,S);refresh(null)});
+  else say("Ready for the next lender.");
+});
+
+/* ---------- routing ---------- */
+function route(){return location.hash==="#/saved"?"saved":"new"}
+function show(){
+  var r=route();
+  $("#page-new").hidden=r!=="new";$("#page-saved").hidden=r!=="saved";$("#mini").hidden=r!=="new";
+  var tn=$("#tab-new"),ts=$("#tab-saved");
+  r==="new"?tn.setAttribute("aria-current","page"):tn.removeAttribute("aria-current");
+  r==="saved"?ts.setAttribute("aria-current","page"):ts.removeAttribute("aria-current");
+  document.title=(r==="saved"?"Saved lenders":"New quote")+" | Lender comparison worksheet";
+  if(r==="saved")renderSaved();else refresh(null);
+}
+window.addEventListener("hashchange",function(){show();window.scrollTo({top:0})});
+
+buildSheet();updateCount();show();
+})();
+</script>
+</body>
+</html>
