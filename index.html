@@ -63,6 +63,8 @@ button{font:inherit;cursor:pointer}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;align-content:start}
 .full{grid-column:1/-1}
 .field label,.field .lab{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.readout{margin:0;padding:10px 12px;border-radius:8px;background:var(--blue-tint);font-weight:600;font-size:14px}
+.readout:empty{display:none}
 .hint{margin:6px 0 0;color:var(--ink2);font-size:13px;line-height:1.45}
 .ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--blue);height:28px}
@@ -71,6 +73,7 @@ button{font:inherit;cursor:pointer}
 .num span{color:var(--ink2);font-weight:500}
 .num input{border:0;outline:0;background:none;font:inherit;width:100%;min-width:0;padding:8px 6px;text-align:right}
 .num.w{width:132px;flex:none}
+.num input[type=text]{border:0;box-shadow:none;min-height:0;padding:8px 6px;background:none}
 .pair{display:flex;gap:10px}
 .pair .num{flex:1;min-width:0}
 input[type=text],input[type=date],select,textarea{font:inherit;color:inherit;width:100%;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;min-height:44px;background:var(--paper)}
@@ -364,16 +367,17 @@ function buildSheet(){
     fsel("scenario.term","Loan term",[["30","30 years"],["20","20 years"],["15","15 years"]])+
     '<div class="field"><span class="lab">Loan amount</span><div class="num"><span>$</span><input type="text" readonly aria-label="Loan amount" data-out-val="loan"></div></div>');
 
-  h+=section("Rate and points","Points lower the rate and cost cash now. Credits raise the rate and give cash back. Par is the rate with neither.","subPricing",
-    fnum("pricing.rate","Interest rate",{suf:"%",min:2,max:10,step:0.125,slider:true,cls:"full",hint:"Use the rate on the Loan Estimate."})+
-    fnum("pricing.parRate","Par rate (zero points, zero credits)",{suf:"%",min:2,max:10,step:0.125,hint:"Optional, but it unlocks break-even and the cost per point."})+
-    fnum("pricing.apr","APR",{suf:"%",min:0,max:15,step:0.001,hint:"Page 3 of the Loan Estimate. For reference only."})+
-    fpair("pricing.pointsPct","pointsUsd","Discount points paid",{min:0,max:4,step:0.125,w:300,
+  h+=section("Rate and points","Start from the par rate. Points and credits move the rate from there. Enter what this lender actually quoted you.","subPricing",
+    fnum("pricing.parRate","Starting rate (par)",{suf:"%",min:2,max:10,step:0.125,cls:"full",hint:"The rate with no points and no credits. Ask every lender for this first. Everything below is priced from it."})+
+    fpair("pricing.pointsPct","pointsUsd","Points paid to lower the rate",{min:0,max:4,step:0.125,w:300,
       boxes:box("","%",'id="%ID%" data-bind="pricing.pointsPct"',"Points as percent of loan")+box("$","",'data-derive="pointsUsd"',"Points in dollars"),
-      hint:"One point is 1% of the loan amount."})+
-    fpair("pricing.creditsPct","creditsUsd","Lender credits received",{min:0,max:3,step:0.125,w:300,
+      hint:'One point is 1% of the loan, which is <span data-out="pointUnit"></span> on this loan. If a lender charges a different dollar amount, type the dollars and the percent follows. The slider is only a shortcut.'})+
+    fnum("pricing.rate","Rate after points or credits",{suf:"%",min:2,max:10,step:0.125,slider:true,cls:"full",hint:"The rate on this lender's Loan Estimate. Your payment is calculated from this rate. One point does not lower it by a full 1%. Each lender decides how much a point buys."})+
+    '<div class="field full"><p class="readout" data-out="rateRead" aria-live="polite"></p></div>'+
+    fpair("pricing.creditsPct","creditsUsd","Lender credit received",{min:0,max:3,step:0.125,w:300,
       boxes:box("","%",'id="%ID%" data-bind="pricing.creditsPct"',"Credits as percent of loan")+box("$","",'data-derive="creditsUsd"',"Credits in dollars"),
-      hint:"Section J on the Loan Estimate. A credit means part of the low closing cost is paid for by a higher rate."}));
+      hint:"Only if the lender gave you a rate above par. A credit is cash toward your closing costs. It does not lower your rate. Section J on the Loan Estimate."})+
+    fnum("pricing.apr","APR",{suf:"%",min:0,max:15,step:0.001,cls:"full",hint:"Page 3 of the Loan Estimate. For reference only."}));
 
   h+=section("Fees","Section A on the Loan Estimate. These are set by the lender and are the ones you can negotiate.","subFees",
     fpair("fees.origination","origPct","Origination fee",{slider:false,w:300,
@@ -416,8 +420,8 @@ function buildSheet(){
 /* ---------- derived inputs ---------- */
 var DERIVE={
   downPct:{get:function(){var p=num(S.scenario.price);return p?num(S.scenario.down)/p*100:0},set:function(v){S.scenario.down=Math.round(num(S.scenario.price)*v/100)},dp:1},
-  pointsUsd:{get:function(){return calc(S).pointsUsd},set:function(v){var l=calc(S).loan;S.pricing.pointsPct=l?Math.round(v/l*100*1000)/1000:0},dp:0},
-  creditsUsd:{get:function(){return calc(S).creditsUsd},set:function(v){var l=calc(S).loan;S.pricing.creditsPct=l?Math.round(v/l*100*1000)/1000:0},dp:0},
+  pointsUsd:{get:function(){return calc(S).pointsUsd},set:function(v){var l=calc(S).loan;S.pricing.pointsPct=l?Math.round(v/l*100*10000)/10000:0},dp:0},
+  creditsUsd:{get:function(){return calc(S).creditsUsd},set:function(v){var l=calc(S).loan;S.pricing.creditsPct=l?Math.round(v/l*100*10000)/10000:0},dp:0},
   origPct:{get:function(){var l=calc(S).loan;return l?num(S.fees.origination)/l*100:0},set:function(v){S.fees.origination=Math.round(calc(S).loan*v/100)},dp:3}
 };
 function fmtDp(v,dp){var r=Math.round(v*Math.pow(10,dp))/Math.pow(10,dp);return String(r)}
@@ -455,6 +459,22 @@ function refresh(src){
     if(k==="subPricing")t=num(S.pricing.rate)+"% rate";
     if(k==="subFees")t=money(c.feesSum)+" lender fees";
     if(k==="subLock")t=num(S.lock.days)+" days";
+    if(k==="pointUnit")t=money(c.loan*0.01);
+    if(k==="rateRead"){
+      var par=num(S.pricing.parRate),rt=num(S.pricing.rate),d=rt-par,r3=function(x){return String(parseFloat(x.toFixed(3)))};
+      if(!par)t="Enter the starting rate above to see how far this lender moved your rate.";
+      else if(Math.abs(d)<0.0005)t="This rate is par. No points or credits are changing it."+(c.pointsUsd>0?" You entered points, so check the rate.":"");
+      else if(d<0){
+        t="This rate is "+r3(-d)+"% below par.";
+        if(c.pointsUsd>0){var pp=num(S.pricing.pointsPct);t+=" You pay "+money(c.pointsUsd)+" ("+r3(pp)+(pp===1?" point":" points")+"), about "+r3(-d/pp)+"% off per point."}
+        else t+=" No points are entered, so check where the discount comes from.";
+        if(c.creditsUsd>0)t+=" A credit is entered too, but a rate below par does not normally come with one.";
+      }else{
+        t="This rate is "+r3(d)+"% above par.";
+        t+=c.creditsUsd>0?" The lender gives you "+money(c.creditsUsd)+" toward closing costs for taking it.":" No credit is entered.";
+        if(c.pointsUsd>0)t+=" You entered points, but the rate is not below par. Check the rate.";
+      }
+    }
     e.textContent=t;
   });
   CHECKS.forEach(function(g){var n=g.items.filter(function(it){return S.checks[it[0]]&&S.checks[it[0]].d}).length;var e=$('[data-grp="'+g.g.replace(/"/g,'\\"')+'"]');if(e)e.textContent=n+" of "+g.items.length});
