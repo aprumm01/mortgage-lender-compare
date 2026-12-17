@@ -10,9 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --fog:oklch(94.5% 0.010 245); --paper:oklch(98.8% 0.004 245); --ink:oklch(22% 0.045 255); --ink2:oklch(44% 0.040 255); --rule:oklch(86% 0.016 245);
-  --blue:oklch(50% 0.20 264); --blue-tint:oklch(93% 0.040 264); --green:oklch(52% 0.12 165); --green-tint:oklch(94% 0.050 165); --green-deep:oklch(38% 0.09 165); --red:oklch(52% 0.17 28);
-  --on-ink:oklch(97% 0.006 250); --on-ink2:oklch(80% 0.025 255); --on-ink-rule:oklch(97% 0.006 250 / .18);
+  color-scheme:dark;
+  --fog:oklch(17% 0.026 255); --paper:oklch(21% 0.030 255); --raised:oklch(25% 0.038 258); --field:oklch(17.5% 0.028 255); --hover:oklch(28% 0.036 255);
+  --ink:oklch(94% 0.010 250); --ink2:oklch(76% 0.026 255); --rule:oklch(33% 0.032 255);
+  --blue:oklch(73% 0.150 264); --blue-tint:oklch(31% 0.080 264); --on-accent:oklch(18% 0.035 260);
+  --green:oklch(76% 0.140 165); --green-tint:oklch(31% 0.065 165); --green-deep:oklch(88% 0.120 165); --red:oklch(76% 0.140 28);
+  --on-ink:oklch(95% 0.008 250); --on-ink2:oklch(78% 0.026 255); --on-ink-rule:oklch(95% 0.008 250 / .16);
   --ok-on-ink:oklch(85% 0.12 165); --bad-on-ink:oklch(80% 0.11 25);
   --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
   --body:"Geist","Segoe UI",system-ui,sans-serif;
@@ -32,10 +35,10 @@ button{font:inherit;cursor:pointer}
 .brand{font:800 20px var(--display);letter-spacing:-0.02em;margin-right:auto}
 .tabs{display:flex;gap:4px}
 .tab{appearance:none;border:0;background:none;padding:10px 14px;border-radius:8px;font-weight:500;color:var(--ink2);text-decoration:none}
-.tab[aria-current="page"]{background:var(--ink);color:var(--on-ink)}
+.tab[aria-current="page"]{background:var(--ink);color:var(--fog)}
 .tab:hover:not([aria-current]){background:var(--fog)}
 .tab .count{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--blue-tint);color:var(--blue);font-size:13px;text-align:center}
-.tab[aria-current="page"] .count{background:var(--paper);color:var(--ink)}
+.tab[aria-current="page"] .count{background:var(--fog);color:var(--ink)}
 
 /* page head */
 .head{padding:36px 0 20px}
@@ -43,10 +46,10 @@ button{font:inherit;cursor:pointer}
 .head p{max-width:62ch;color:var(--ink2);margin:12px 0 0}
 
 /* buttons */
-.btn{border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);padding:10px 16px;border-radius:8px;font-weight:600;min-height:44px}
-.btn:hover{background:var(--fog)}
-.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--on-ink)}
-.btn.primary:hover{background:oklch(42% 0.20 264)}
+.btn{border:1.5px solid var(--ink2);background:var(--paper);color:var(--ink);padding:10px 16px;border-radius:8px;font-weight:600;min-height:44px}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--on-accent)}
+.btn.primary:hover{background:oklch(80% 0.13 264)}
 .btn.danger{border-color:var(--red);color:var(--red)}
 .btn.small{padding:6px 12px;min-height:44px;font-size:14px}
 .btn.ghost{border-color:var(--rule)}
@@ -68,7 +71,7 @@ button{font:inherit;cursor:pointer}
 .hint{margin:6px 0 0;color:var(--ink2);font-size:13px;line-height:1.45}
 .ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--blue);height:28px}
-.num{display:flex;align-items:center;border:1.5px solid var(--rule);border-radius:8px;background:var(--paper);padding:0 10px;min-height:44px}
+.num{display:flex;align-items:center;border:1.5px solid var(--rule);border-radius:8px;background:var(--field);padding:0 10px;min-height:44px}
 .num:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint)}
 .num span{color:var(--ink2);font-weight:500}
 .num input{border:0;outline:0;background:none;font:inherit;width:100%;min-width:0;padding:8px 6px;text-align:right}
@@ -76,7 +79,7 @@ button{font:inherit;cursor:pointer}
 .num input[type=text]{border:0;box-shadow:none;min-height:0;padding:8px 6px;background:none}
 .pair{display:flex;gap:10px}
 .pair .num{flex:1;min-width:0}
-input[type=text],input[type=date],select,textarea{font:inherit;color:inherit;width:100%;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;min-height:44px;background:var(--paper)}
+input[type=text],input[type=date],select,textarea{font:inherit;color:inherit;width:100%;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;min-height:44px;background:var(--field)}
 input[type=text]:focus,input[type=date]:focus,select:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint)}
 textarea{min-height:110px;resize:vertical}
 
@@ -93,7 +96,7 @@ textarea{min-height:110px;resize:vertical}
 .q input[type=text]{min-height:38px;padding:6px 10px;font-size:14px}
 
 /* tally */
-.tally{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;background:var(--ink);color:var(--on-ink);border-radius:14px;padding:24px;line-height:1.65}
+.tally{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;background:var(--raised);color:var(--on-ink);border:1px solid var(--rule);border-radius:14px;padding:24px;line-height:1.65}
 .tally h2{font-size:15px;font-weight:500;font-family:var(--body);color:var(--on-ink2);letter-spacing:0}
 .tally .big{font:800 clamp(40px,5vw,54px)/1 var(--display);letter-spacing:-0.03em;margin:8px 0 2px}
 .tally .unit{color:var(--on-ink2);font-size:14px}
@@ -110,8 +113,8 @@ textarea{min-height:110px;resize:vertical}
 .tally .actions{display:grid;gap:10px;margin-top:20px}
 .tally .btn{border-color:var(--on-ink);background:transparent;color:var(--on-ink)}
 .tally .btn:hover{background:oklch(97% 0.006 250 / .12)}
-.tally .btn.primary{background:var(--on-ink);color:var(--ink)}
-.tally .btn.primary:hover{background:oklch(88% 0.02 255)}
+.tally .btn.primary{background:var(--on-ink);color:var(--fog)}
+.tally .btn.primary:hover{background:oklch(86% 0.02 255)}
 .tally :focus-visible{outline-color:var(--on-ink)}
 .status{min-height:22px;margin:10px 0 0;font-size:14px;color:var(--ok-on-ink)}
 .status.err{color:var(--bad-on-ink)}
@@ -141,11 +144,15 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
 .opt .lab{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
 .opt .osum{margin:0;font-size:14px;max-width:70ch}
 .opt .oact{display:flex;gap:8px;flex-wrap:wrap}
-.mini{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--ink);color:var(--on-ink);font-weight:700}
+.mini{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--raised);border-top:1px solid var(--rule);color:var(--on-ink);font-weight:700}
 .mini span{color:var(--on-ink2);font-weight:400}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;background:var(--ink);color:var(--on-ink);padding:8px 8px 8px 16px;border-radius:10px;z-index:60;max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;background:var(--raised);border:1px solid var(--rule);color:var(--on-ink);padding:8px 8px 8px 16px;border-radius:10px;z-index:60;max-width:calc(100vw - 32px)}
 .toast button{background:none;border:0;color:var(--on-ink);font-weight:700;text-decoration:underline;min-height:44px;padding:0 12px}
 .toast :focus-visible{outline-color:var(--on-ink)}
+.num input{color:inherit}
+::placeholder{color:var(--ink2);opacity:.7}
+.nowant{display:inline-block;margin-left:8px;color:var(--red);font-weight:600;font-size:13px}
+.field label s{text-decoration-thickness:2px;color:var(--ink2)}
 [hidden]{display:none!important}
 @media (max-width:960px){
   .grid{grid-template-columns:1fr}
@@ -338,7 +345,7 @@ function fnum(path,label,o){
 function fpair(path,derive,label,o){
   /* stored value is 'path'; a second box shows or edits it in the other unit */
   var id="f_"+path.replace(/\./g,"_");
-  var slider='<input type="range" data-'+(o.sliderOn==="derive"?'derive="'+derive+'"':'bind="'+path+'"')+' min="'+o.min+'" max="'+o.max+'" step="'+o.step+'" aria-label="'+esc(label)+' slider">';
+  var slider='<input type="range" data-'+(o.sliderOn==="derive"?'derive="'+derive+'"':'bind="'+path+'"')+' min="'+o.min+'" max="'+o.max+'" step="'+o.step+'" aria-label="'+esc(label.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim())+' slider">';
   return '<div class="field full"><label for="'+id+'">'+label+'</label><div class="ctl">'+(o.slider===false?"":slider)+
     '<div class="pair" style="flex:none;width:'+(o.w||280)+'px;max-width:100%">'+o.boxes.replace("%ID%",id)+'</div></div>'+(o.hint?'<p class="hint">'+o.hint+'</p>':"")+'</div>';
 }
@@ -380,9 +387,9 @@ function buildSheet(){
       hint:'One point is 1% of the loan, which is <span data-out="pointUnit"></span> on this loan. If a lender charges a different dollar amount, type the dollars and the percent follows. The slider is only a shortcut.'})+
     fnum("pricing.rate","Rate after points or credits",{suf:"%",min:2,max:10,step:0.125,slider:true,cls:"full",hint:"The rate on this lender's Loan Estimate. Your payment is calculated from this rate. One point does not lower it by a full 1%. Each lender decides how much a point buys."})+
     '<div class="field full"><p class="readout" data-out="rateRead" aria-live="polite"></p></div>'+
-    fpair("pricing.creditsPct","creditsUsd","Lender credit received",{min:0,max:3,step:0.125,w:300,
+    fpair("pricing.creditsPct","creditsUsd","<s>Lender credit received</s><span class=\"nowant\">You don't want this. A credit means a higher rate.</span>",{min:0,max:3,step:0.125,w:300,
       boxes:box("","%",'id="%ID%" data-bind="pricing.creditsPct"',"Credits as percent of loan")+box("$","",'data-derive="creditsUsd"',"Credits in dollars"),
-      hint:"Only if the lender gave you a rate above par. A credit is cash toward your closing costs. It does not lower your rate. Section J on the Loan Estimate."})+
+      hint:"Record it only if a lender quotes one. A credit is cash toward closing costs in exchange for a rate above par, so you pay more every month. It does not lower your rate. Section J on the Loan Estimate."})+
     fnum("pricing.apr","APR",{suf:"%",min:0,max:15,step:0.001,cls:"full",hint:"Page 3 of the Loan Estimate. For reference only."}));
 
   h+=section("Rate options","Ask the lender for a few rates and what each one costs. The page shows what each saves and whether it pays off over the years you will keep the loan.","subOpts",
