@@ -93,6 +93,13 @@ textarea{min-height:110px;resize:vertical}
 .q .t{font-weight:500}
 .q.done .t{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--rule)}
 .q .why{font-size:13px;color:var(--ink2);margin:2px 0 8px}
+.q.yn{grid-template-columns:minmax(0,1fr)}
+.yngrp{display:flex;gap:10px}
+.yngrp label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:10px;background:var(--field);cursor:pointer;font-weight:500}
+.yngrp label:has(input:checked){border-color:var(--green);background:var(--green-tint);color:var(--green-deep)}
+.yngrp input{width:18px;height:18px;margin:0;accent-color:var(--green)}
+.flag{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--ink2);min-height:32px;cursor:pointer}
+.flag input{width:18px;height:18px;margin:0;accent-color:var(--green)}
 .q input[type=text]{min-height:38px;padding:6px 10px;font-size:14px}
 
 /* tally */
@@ -250,17 +257,12 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 /* ---------- checklist content ---------- */
 var CHECKS=[
  {g:"Pricing",items:[
-  ["par","What is today's par rate (no points, no credits) for my loan type and credit tier?","Every other number is priced off this one. Enter it under Pricing."],
-  ["pts","What do 1 point and 2 points cost, and how far does each lower the rate?","Points are not the same size at every lender."],
-  ["cred","What lender credit would I get if I took a higher rate?","Shows how much of a low-fee quote is paid for by the rate."],
-  ["writ","Can you send a written Loan Estimate today for this exact scenario?","Verbal quotes cannot be compared."],
-  ["tier","Is this quote based on my credit score range, down payment, and occupancy?","Pricing moves in tiers. A small change can reprice the loan."]]},
+  ["writ","Get a written Loan Estimate today for this exact scenario","Verbal quotes cannot be compared. Check this off once it is in your inbox.","box"],
+  ["tier","What credit score, down payment, and occupancy is this quote based on?","Write down what they assumed. If it is a higher score or bigger down payment than yours, the rate will rise when they check your real numbers. Compare it to your scenario above.","text","For example, 760 score, 20% down"]]},
  {g:"Fees",items:[
-  ["secA","What is the total in Section A (origination charges)?","Origination, underwriting, processing, and application fees live here."],
-  ["waive","Which of those fees can be reduced or waived?","Lender fees are negotiable. Third-party fees mostly are not."],
-  ["match","Will you match a competing Loan Estimate?","Bring the lowest written quote you have."],
-  ["appfee","Is there an application fee, and is it refundable?","Ask before you apply, not after."],
-  ["prepay","Is there a prepayment penalty?","You want no."]]},
+  ["match","Will you match a competing Loan Estimate?","Bring the lowest written quote you have.","yn"],
+  ["appfee","Is the application fee refundable?","Enter the amount under Fees. Ask before you apply, not after.","yn"],
+  ["prepay","Is there a prepayment penalty?","You want no.","yn"]]},
  {g:"Broker pay (skip if you are dealing with a lender directly)",items:[
   ["bmodel","Are you paid by me or by the lender on this loan?","Borrower-paid shows as an origination fee. Lender-paid is built into the rate."],
   ["bamt","What is your exact compensation in dollars or percent?","Enter it under Broker pay."],
@@ -290,11 +292,12 @@ function blank(keepScenario){
     fees:{origination:0,underwriting:0,processing:0,application:0,other:0,thirdParty:0},
     lock:{days:45,cost:0,floatDown:"unknown",floatCost:0,floatTrigger:""},
     broker:{model:"na",amount:0},
-    checks:{},options:[],notes:""};
+    checks:{},options:[],feeFlags:{},notes:""};
 }
 var S=null;
 S=load(STORE_DRAFT,null)||blank(false);
 if(!S.options)S.options=[];
+if(!S.feeFlags)S.feeFlags={};
 
 function get(path){return path.split(".").reduce(function(o,k){return o&&o[k]},S)}
 function set(path,v){var ks=path.split("."),last=ks.pop();ks.reduce(function(o,k){return o[k]},S)[last]=v}
@@ -330,7 +333,8 @@ function calc(r,horizonYears){
   if(par>0&&rate>par&&out.creditsUsd>0){out.creditExtra=payment-pmt(par,term*12,loan)}
   return out;
 }
-function progress(r){var n=0;for(var k in r.checks){if(r.checks[k]&&r.checks[k].d)n++}return n}
+var QKEYS={};CHECKS.forEach(function(g){g.items.forEach(function(it){QKEYS[it[0]]=1})});
+function progress(r){var n=0;for(var k in r.checks){if(QKEYS[k]&&r.checks[k]&&r.checks[k].d)n++}return n}
 
 /* ---------- field builders ---------- */
 function fnum(path,label,o){
@@ -360,6 +364,9 @@ function fsel(path,label,opts,o){
 }
 function box(pre,suf,attr,label){return '<div class="num">'+(pre?'<span aria-hidden="true">'+pre+'</span>':"")+'<input type="number" inputmode="decimal" step="any" min="0" '+attr+' aria-label="'+label+'">'+(suf?'<span aria-hidden="true">'+suf+'</span>':"")+'</div>'}
 
+function flagged(html,key){
+  return html.slice(0,-6)+'<label class="flag"><input type="checkbox" data-flag="'+key+'"> Lender says this can be waived or reduced</label></div>';
+}
 function section(title,blurb,sub,fields){
   return '<section class="sec"><div class="sec-h"><h2>'+title+'</h2><p>'+blurb+'</p>'+(sub?'<span class="sub" data-out="'+sub+'"></span>':"")+'</div><div class="fields">'+fields+'</div></section>';
 }
@@ -397,14 +404,14 @@ function buildSheet(){
     '<div class="field full"><p class="readout" data-out="targetRead" aria-live="polite"></p></div>'+
     '<div class="field full"><span class="lab">Options this lender quoted</span><div id="optList"></div><div class="row"><button class="btn small" type="button" data-act="addopt">Add a rate option</button></div></div>');
 
-  h+=section("Fees","Section A on the Loan Estimate. These are set by the lender and are the ones you can negotiate.","subFees",
-    fpair("fees.origination","origPct","Origination fee",{slider:false,w:300,
+  h+=section("Fees","Section A on the Loan Estimate. These are set by the lender and are the ones you can negotiate. Tick the box when a lender says a fee can be waived or reduced.","subFees",
+    flagged(fpair("fees.origination","origPct","Origination fee",{slider:false,w:300,
       boxes:box("$","",'id="%ID%" data-bind="fees.origination"',"Origination fee in dollars")+box("","%",'data-derive="origPct"',"Origination fee percent of loan"),
-      hint:"Does not lower your rate. Ask to have it reduced or waived."})+
-    fnum("fees.underwriting","Underwriting fee",{pre:"$",step:50})+
-    fnum("fees.processing","Processing fee",{pre:"$",step:50})+
-    fnum("fees.application","Application fee",{pre:"$",step:50})+
-    fnum("fees.other","Other lender fees",{pre:"$",step:50})+
+      hint:"Does not lower your rate. Ask to have it reduced or waived."}),"origination")+
+    flagged(fnum("fees.underwriting","Underwriting fee",{pre:"$",step:50}),"underwriting")+
+    flagged(fnum("fees.processing","Processing fee",{pre:"$",step:50}),"processing")+
+    flagged(fnum("fees.application","Application fee",{pre:"$",step:50}),"application")+
+    flagged(fnum("fees.other","Other lender fees",{pre:"$",step:50}),"other")+
     fnum("fees.thirdParty","Third-party costs (Sections B and C)",{pre:"$",step:100,cls:"full",hint:"Appraisal, title, and similar. Shown in your report but left out of the comparison."}));
 
   h+=section("Broker pay","Only if you are working with a broker. A broker is paid by you or by the lender, never both.","",
@@ -422,9 +429,17 @@ function buildSheet(){
   CHECKS.forEach(function(g){
     c+='<div class="cgroup"><h3>'+esc(g.g)+'<small data-grp="'+esc(g.g)+'"></small></h3>';
     g.items.forEach(function(it){
-      c+='<div class="q" data-q="'+it[0]+'"><input type="checkbox" id="c_'+it[0]+'" data-check="'+it[0]+'" aria-describedby="w_'+it[0]+'">'+
-        '<div><label class="t" for="c_'+it[0]+'">'+esc(it[1])+'</label><p class="why" id="w_'+it[0]+'">'+esc(it[2])+'</p>'+
-        '<input type="text" data-note="'+it[0]+'" placeholder="Their answer" aria-label="Answer: '+esc(it[1])+'"></div></div>';
+      var k=it[0],kind=it[3]||"text";
+      if(kind==="yn"){
+        c+='<div class="q yn" data-q="'+k+'"><div><p class="t" id="t_'+k+'">'+esc(it[1])+'</p><p class="why" id="w_'+k+'">'+esc(it[2])+'</p>'+
+          '<div class="yngrp" role="radiogroup" aria-labelledby="t_'+k+'" aria-describedby="w_'+k+'">'+
+          '<label><input type="radio" name="yn_'+k+'" data-yn="'+k+'" value="yes"> Yes</label>'+
+          '<label><input type="radio" name="yn_'+k+'" data-yn="'+k+'" value="no"> No</label></div></div></div>';
+      }else{
+        c+='<div class="q" data-q="'+k+'"><input type="checkbox" id="c_'+k+'" data-check="'+k+'" aria-describedby="w_'+k+'">'+
+          '<div><label class="t" for="c_'+k+'">'+esc(it[1])+'</label><p class="why" id="w_'+k+'">'+esc(it[2])+'</p>'+
+          (kind==="box"?'':'<input type="text" data-note="'+k+'" placeholder="'+esc(it[4]||"Their answer")+'" aria-label="Answer: '+esc(it[1])+'">')+'</div></div>';
+      }
     });
     c+='</div>';
   });
@@ -497,6 +512,8 @@ function refresh(src){
     var d=getDerive(el.dataset.derive);el.value=fmtDp(d.get(),d.dp);
   });
   $$("[data-check]").forEach(function(el){var c=S.checks[el.dataset.check];el.checked=!!(c&&c.d);el.closest(".q").classList.toggle("done",!!(c&&c.d))});
+  $$("[data-flag]").forEach(function(el){el.checked=!!S.feeFlags[el.dataset.flag]});
+  $$("[data-yn]").forEach(function(el){var c=S.checks[el.dataset.yn];el.checked=!!(c&&c.a===el.value);el.closest(".q").classList.toggle("done",!!(c&&c.a))});
   $$("[data-note]").forEach(function(el){if(el===src)return;var c=S.checks[el.dataset.note];el.value=c&&c.n?c.n:""});
 
   var c=calc(S), hy=c.horizon;
@@ -562,12 +579,16 @@ document.addEventListener("input",function(e){
     var d=getDerive(t.dataset.derive);d.set(t.value===""?0:parseFloat(t.value));
   }else if(t.dataset.check){
     var k=t.dataset.check;S.checks[k]=S.checks[k]||{};S.checks[k].d=t.checked;
+  }else if(t.dataset.flag){
+    S.feeFlags[t.dataset.flag]=t.checked;
+  }else if(t.dataset.yn){
+    var y=t.dataset.yn;S.checks[y]=S.checks[y]||{};S.checks[y].a=t.value;S.checks[y].d=true;
   }else if(t.dataset.note){
     var n=t.dataset.note;S.checks[n]=S.checks[n]||{};S.checks[n].n=t.value;
   }else return;
   refresh(t);persist();
 });
-document.addEventListener("change",function(e){if(e.target.dataset&&(e.target.dataset.check||e.target.tagName==="SELECT"))e.target.dispatchEvent(new Event("input",{bubbles:true}))});
+document.addEventListener("change",function(e){if(e.target.dataset&&(e.target.dataset.check||e.target.dataset.flag||e.target.dataset.yn||e.target.tagName==="SELECT"))e.target.dispatchEvent(new Event("input",{bubbles:true}))});
 
 var toastT;
 function toast(msg,undo){
@@ -618,8 +639,9 @@ function reportMd(r,hy){
   if(c.bePer!=null)L.push("| Rate reduction per point | "+c.bePer.toFixed(3)+"% |");
   if(c.creditExtra!=null)L.push("| Extra monthly payment from credits | "+money(c.creditExtra)+" |");
   L.push("| Third-party costs (not compared) | "+money(c.thirdParty)+" |");
-  L.push("","## Lender fees (Section A)","","| Fee | Amount |","|---|---|");
-  L.push("| Origination | "+money(num(r.fees.origination))+" |","| Underwriting | "+money(num(r.fees.underwriting))+" |","| Processing | "+money(num(r.fees.processing))+" |","| Application | "+money(num(r.fees.application))+" |","| Other | "+money(num(r.fees.other))+" |");
+  L.push("","## Lender fees (Section A)","","| Fee | Amount | Can be waived or reduced |","|---|---|---|");
+  var ff=r.feeFlags||{},wv=function(k){return ff[k]?"Yes":""};
+  L.push("| Origination | "+money(num(r.fees.origination))+" | "+wv("origination")+" |","| Underwriting | "+money(num(r.fees.underwriting))+" | "+wv("underwriting")+" |","| Processing | "+money(num(r.fees.processing))+" | "+wv("processing")+" |","| Application | "+money(num(r.fees.application))+" | "+wv("application")+" |","| Other | "+money(num(r.fees.other))+" | "+wv("other")+" |");
   if(c.brokerFee)L.push("| Broker fee (borrower-paid) | "+money(c.brokerFee)+" |");
   L.push("","## Broker and rate lock","");
   L.push("- Broker pay: "+typeLabel);
@@ -632,7 +654,7 @@ function reportMd(r,hy){
   L.push("","## Questions asked ("+progress(r)+" of "+TOTAL_Q+" answered)","");
   CHECKS.forEach(function(g){
     L.push("### "+g.g,"");
-    g.items.forEach(function(it){var c2=r.checks[it[0]]||{};L.push("- ["+(c2.d?"x":" ")+"] "+it[1]+(c2.n?"\n  - Answer: "+c2.n.replace(/\n/g," "):""))});
+    g.items.forEach(function(it){var c2=r.checks[it[0]]||{};var an=it[3]==="yn"?(c2.a?(c2.a==="yes"?"Yes":"No"):""):(c2.n||"");L.push("- ["+(c2.d?"x":" ")+"] "+it[1]+(an?"\n  - Answer: "+String(an).replace(/\n/g," "):""))});
     L.push("");
   });
   if(r.notes)L.push("## Notes","",r.notes,"");
@@ -699,7 +721,7 @@ document.addEventListener("click",function(e){
   if(b.dataset.act==="rmopt"){S.options.splice(parseInt(b.dataset.i,10),1);renderOptions();refresh(b);persist();return}
   if(b.dataset.act==="useopt"){var o=S.options[parseInt(b.dataset.i,10)],p=num(o.pts);S.pricing.rate=num(o.rate);S.pricing.pointsPct=p>0?p:0;S.pricing.creditsPct=p<0?-p:0;refresh(b);persist();say("Applied "+num(o.rate)+"% to Rate and points.");return}
   var id=b.dataset.id,list=reports(),r=list.find(function(x){return x.id===id});
-  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));if(!S.options)S.options=[];save(STORE_DRAFT,S);location.hash="#/new"}
+  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));if(!S.options)S.options=[];if(!S.feeFlags)S.feeFlags={};save(STORE_DRAFT,S);location.hash="#/new"}
   if(b.dataset.act==="dl"&&r){download(slug(r.lender.name)+"-"+r.lender.quoteDate+".md",reportMd(r,load(STORE_HZ,7)))}
   if(b.dataset.act==="del"&&r){
     putReports(list.filter(function(x){return x.id!==id}));updateCount();renderSaved();
