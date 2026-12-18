@@ -389,10 +389,10 @@ function buildSheet(){
 
   h+=section("Rate and points","Start from the par rate. Points and credits move the rate from there. Enter what this lender actually quoted you.","subPricing",
     fnum("pricing.parRate","Starting rate (par)",{suf:"%",min:2,max:10,step:0.125,cls:"full",hint:"The rate with no points and no credits. Ask every lender for this first. Everything below is priced from it."})+
-    fpair("pricing.pointsPct","pointsUsd","Points paid to lower the rate",{min:0,max:4,step:0.125,w:300,
+    fpair("pricing.pointsPct","pointsUsd","Points paid to lower the rate",{slider:false,min:0,max:4,step:0.125,w:300,
       boxes:box("","%",'id="%ID%" data-bind="pricing.pointsPct"',"Points as percent of loan")+box("$","",'data-derive="pointsUsd"',"Points in dollars"),
-      hint:'One point is 1% of the loan, which is <span data-out="pointUnit"></span> on this loan. If a lender charges a different dollar amount, type the dollars and the percent follows. The slider is only a shortcut.'})+
-    fnum("pricing.rate","Rate after points or credits",{suf:"%",min:2,max:10,step:0.125,slider:true,cls:"full",hint:"The rate on this lender's Loan Estimate. Your payment is calculated from this rate. One point does not lower it by a full 1%. Each lender decides how much a point buys."})+
+      hint:'One point is 1% of the loan, which is <span data-out="pointUnit"></span> on this loan. If a lender charges a different dollar amount, type the dollars and the percent follows.'})+
+    fnum("pricing.rate","Rate after points or credits",{suf:"%",min:2,max:10,step:0.125,cls:"full",hint:"The final rate on this lender's Loan Estimate. Type what they quote. Your payment is calculated from this rate. The line below shows the math from par."})+
     '<div class="field full"><p class="readout" data-out="rateRead" aria-live="polite"></p></div>'+
     fpair("pricing.creditsPct","creditsUsd","<s>Lender credit received</s><span class=\"nowant\">You don't want this. A credit means a higher rate.</span>",{min:0,max:3,step:0.125,w:300,
       boxes:box("","%",'id="%ID%" data-bind="pricing.creditsPct"',"Credits as percent of loan")+box("$","",'data-derive="creditsUsd"',"Credits in dollars"),
