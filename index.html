@@ -94,7 +94,8 @@ textarea{min-height:110px;resize:vertical}
 .q.done .t{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--rule)}
 .q .why{font-size:13px;color:var(--ink2);margin:2px 0 8px}
 .q.yn{grid-template-columns:minmax(0,1fr)}
-.yngrp{display:flex;gap:10px}
+.yngrp{display:flex;gap:10px;flex-wrap:wrap}
+.q .after{margin-top:10px}
 .yngrp label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:10px;background:var(--field);cursor:pointer;font-weight:500}
 .yngrp label:has(input:checked){border-color:var(--green);background:var(--green-tint);color:var(--green-deep)}
 .yngrp input{width:18px;height:18px;margin:0;accent-color:var(--green)}
@@ -104,7 +105,13 @@ textarea{min-height:110px;resize:vertical}
 
 /* tally */
 .tally{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;background:var(--raised);color:var(--on-ink);border:1px solid var(--rule);border-radius:14px;padding:24px;line-height:1.65}
-.tally h2{font-size:15px;font-weight:500;font-family:var(--body);color:var(--on-ink2);letter-spacing:0}
+.tally [hidden]{display:none}
+.ptabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--on-ink-rule);border-radius:12px;margin-bottom:6px}
+.ptabs button{appearance:none;border:0;background:none;color:var(--on-ink2);font:600 14px/1.25 var(--body);min-height:44px;padding:6px 10px;border-radius:8px;cursor:pointer}
+.ptabs button[aria-pressed="true"]{background:var(--on-ink);color:var(--fog)}
+.ptabs button:hover:not([aria-pressed="true"]){background:oklch(97% 0.006 250 / .12)}
+.tally .brk{margin:16px 0 0;display:grid;gap:8px;padding-bottom:4px}
+.tally .brk .line{padding-top:8px}
 .tally .big{font:800 clamp(40px,5vw,54px)/1 var(--display);letter-spacing:-0.03em;margin:8px 0 2px}
 .tally .unit{color:var(--on-ink2);font-size:14px}
 .tally dl{margin:20px 0 0;display:grid;gap:12px}
@@ -199,9 +206,18 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
     </div>
 
     <aside class="tally" aria-label="Quote totals">
-      <h2>Monthly principal and interest</h2>
-      <div class="big" id="o-pmt">$0</div>
-      <div class="unit">per month, before taxes, insurance, and PMI</div>
+      <div class="ptabs" role="group" aria-label="Monthly payment view">
+        <button type="button" data-view="pi" aria-pressed="true">Principal and interest</button>
+        <button type="button" data-view="all" aria-pressed="false">Total with taxes and insurance</button>
+      </div>
+      <div class="big" id="o-pmt" aria-live="polite">$0</div>
+      <div class="unit" id="o-unit">per month, before taxes, insurance, and PMI</div>
+      <dl class="brk" id="o-brk" hidden>
+        <div class="line"><dt>Principal and interest</dt><dd id="b-pi">$0</dd></div>
+        <div class="line"><dt>Property tax</dt><dd id="b-tax">$0</dd></div>
+        <div class="line"><dt>Homeowners insurance</dt><dd id="b-ins">$0</dd></div>
+        <div class="line"><dt>PMI</dt><dd id="b-pmi">$0</dd></div>
+      </dl>
       <dl>
         <div class="line"><dt>Loan amount</dt><dd id="o-loan">$0</dd></div>
         <div class="line"><dt>Lender costs due at closing</dt><dd id="o-upfront">$0</dd></div>
@@ -234,7 +250,7 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
   <div class="sheet" id="savedSheet" style="margin-bottom:120px"></div>
 </main>
 
-<div class="mini" id="mini"><div><span>Monthly P&amp;I </span><b id="m-pmt">$0</b></div><div><span>Total cost </span><b id="m-total">$0</b></div></div>
+<div class="mini" id="mini"><div><span id="m-lab">Monthly P&amp;I </span><b id="m-pmt">$0</b></div><div><span>Total cost </span><b id="m-total">$0</b></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -264,27 +280,27 @@ var CHECKS=[
   ["appfee","Is the application fee refundable?","Enter the amount under Fees. Ask before you apply, not after.","yn"],
   ["prepay","Is there a prepayment penalty?","You want no.","yn"]]},
  {g:"Broker pay (skip if you are dealing with a lender directly)",items:[
-  ["bmodel","Are you paid by me or by the lender on this loan?","Borrower-paid shows as an origination fee. Lender-paid is built into the rate."],
+  ["bmodel","Are you paid by me or by the lender on this loan?","Borrower-paid shows as an origination fee. Lender-paid is built into the rate.","choice",null,[["me","Me"],["lender","The lender"]]],
   ["bamt","What is your exact compensation in dollars or percent?","Enter it under Broker pay."],
-  ["bwrit","Will you confirm that in writing?","It should match the Loan Estimate."],
-  ["bboth","Can you show me the quote both ways?","Lets you compare a lender-paid rate to a borrower-paid rate."]]},
+  ["bwrit","Will you confirm that in writing?","It should match the Loan Estimate.","yn"],
+  ["bboth","Can you show me the quote both ways?","Lets you compare a lender-paid rate to a borrower-paid rate.","yn"]]},
  {g:"Rate lock",items:[
   ["lockd","How long is the lock, and what does it cost?","Longer locks can cost more. Match it to your closing date."],
-  ["fd","Do you offer a float-down, what does it cost, and how far must rates fall?","Record the answers under Rate lock."],
+  ["fd","Do you offer a float-down?","If yes, write down what it costs and how far rates must fall. Record the details under Rate lock.","yntext","Cost and how far rates must fall"],
   ["ext","What does a lock extension cost if closing slips?","Delays are common."]]},
  {g:"Process and programs",items:[
   ["pmi","If I put down less than 20%, what is the PMI quote?","PMI can move your payment as much as the rate."],
-  ["dpa","Do you work with first-time buyer or down payment assistance programs?","Your state housing finance agency may have one."],
-  ["aff","Am I required to use your affiliated title or insurance company?","You can shop Section C services."],
-  ["serv","Will you keep servicing the loan or sell it?","Selling is common. Just know who you will pay."],
+  ["dpa","Do you work with first-time buyer or down payment assistance programs?","Your state housing finance agency may have one.","yn"],
+  ["aff","Am I required to use your affiliated title or insurance company?","You can shop Section C services.","yn"],
+  ["serv","Will you keep servicing the loan or sell it?","Selling is common. Just know who you will pay.","choice",null,[["keep","Keep it"],["sell","Sell it"]]],
   ["time","What is your typical time to close, and how often do you close on time?","A late close can cost you a lock extension."],
-  ["pull","Is this a hard credit pull, and will it count with my other lender inquiries?","Mortgage inquiries within a short window count as one."]]}
+  ["pull","Is this a hard credit pull?","Mortgage inquiries within a short window count as one. Note whether it will count with your other lender inquiries.","yntext","Will it count with my other inquiries?"]]}
 ];
 var TOTAL_Q=CHECKS.reduce(function(n,g){return n+g.items.length},0);
 
 /* ---------- state ---------- */
 function blank(keepScenario){
-  var sc=keepScenario&&S?JSON.parse(JSON.stringify(S.scenario)):{price:550000,down:110000,term:30,horizon:7};
+  var sc=keepScenario&&S?JSON.parse(JSON.stringify(S.scenario)):{price:550000,down:110000,term:30,horizon:7,taxRate:0.85,insurance:2000,pmiRate:0.6};
   return {id:null,savedAt:null,
     lender:{name:"",type:"Bank",contact:"",quoteDate:today()},
     scenario:sc,
@@ -298,6 +314,7 @@ var S=null;
 S=load(STORE_DRAFT,null)||blank(false);
 if(!S.options)S.options=[];
 if(!S.feeFlags)S.feeFlags={};
+normSc(S.scenario);
 
 function get(path){return path.split(".").reduce(function(o,k){return o&&o[k]},S)}
 function set(path,v){var ks=path.split("."),last=ks.pop();ks.reduce(function(o,k){return o[k]},S)[last]=v}
@@ -309,6 +326,8 @@ function interestOver(rate,term,P,months){
   for(var k=0;k<m;k++){var it=bal*i;sum+=it;bal-=(p-it)}
   return sum;
 }
+var SC_DEF={taxRate:0.85,insurance:2000,pmiRate:0.6};
+function normSc(sc){for(var k in SC_DEF)if(sc[k]==null)sc[k]=SC_DEF[k];return sc}
 function calc(r,horizonYears){
   var sc=r.scenario,pr=r.pricing,f=r.fees,lk=r.lock,br=r.broker;
   var price=num(sc.price),down=num(sc.down),term=num(sc.term)||30;
@@ -322,7 +341,9 @@ function calc(r,horizonYears){
   var payment=pmt(rate,term*12,loan);
   var hy=horizonYears||num(sc.horizon)||7;
   var interest=interestOver(rate,term,loan,hy*12);
-  var out={loan:loan,payment:payment,pointsUsd:pointsUsd,creditsUsd:creditsUsd,feesSum:feesSum,brokerFee:brokerFee,lockCost:lockCost,
+  var sx=normSc(JSON.parse(JSON.stringify(sc)));
+  var tax=price*num(sx.taxRate)/1200, ins=num(sx.insurance)/12, pmiOn=price>0&&loan/price>0.8, pmi=pmiOn?loan*num(sx.pmiRate)/1200:0;
+  var out={tax:tax,ins:ins,pmi:pmi,pmiOn:pmiOn,monthlyAll:payment+tax+ins+pmi,loan:loan,payment:payment,pointsUsd:pointsUsd,creditsUsd:creditsUsd,feesSum:feesSum,brokerFee:brokerFee,lockCost:lockCost,
     upfront:upfront,interest:interest,total:upfront+interest,thirdParty:num(f.thirdParty),horizon:hy,
     be:null,bePer:null,creditExtra:null};
   if(par>0&&par>rate&&out.pointsUsd>0){
@@ -387,6 +408,12 @@ function buildSheet(){
     fsel("scenario.term","Loan term",[["30","30 years"],["20","20 years"],["15","15 years"]])+
     '<div class="field"><span class="lab">Loan amount</span><div class="num"><span>$</span><input type="text" readonly aria-label="Loan amount" data-out-val="loan"></div></div>');
 
+  h+=section("Taxes, insurance and PMI","Estimates that feed the Total with taxes and insurance view. Property tax and insurance are the same for every lender. PMI changes with each quote, so update it for each lender.","subTax",
+    fnum("scenario.taxRate","Property tax a year (% of home price)",{suf:"%",min:0,max:3,step:0.01,hint:"Starts at 0.85%, a ballpark for ZIP 46032 (Carmel, Hamilton County, Indiana) if you claim the homestead deduction. It is a county-wide estimate, not this house. Use the listing's tax bill if it has one."})+
+    fnum("scenario.insurance","Homeowners insurance a year",{pre:"$",step:100,hint:"A placeholder. Get a real quote for the house."})+
+    fnum("scenario.pmiRate","PMI a year (% of loan amount)",{suf:"%",min:0,max:3,step:0.05,cls:"full",hint:"Ask each lender for their PMI quote. Starts at 0.6% as a placeholder."})+
+    '<div class="field full"><p class="readout" data-out="pmiRead" aria-live="polite"></p></div>');
+
   h+=section("Rate and points","Start from the par rate. Points and credits move the rate from there. Enter what this lender actually quoted you.","subPricing",
     fnum("pricing.parRate","Starting rate (par)",{suf:"%",min:2,max:10,step:0.125,cls:"full",hint:"The rate with no points and no credits. Ask every lender for this first. Everything below is priced from it."})+
     fpair("pricing.pointsPct","pointsUsd","Points paid to lower the rate",{slider:false,min:0,max:4,step:0.125,w:300,
@@ -430,11 +457,12 @@ function buildSheet(){
     c+='<div class="cgroup"><h3>'+esc(g.g)+'<small data-grp="'+esc(g.g)+'"></small></h3>';
     g.items.forEach(function(it){
       var k=it[0],kind=it[3]||"text";
-      if(kind==="yn"){
+      if(kind==="yn"||kind==="yntext"||kind==="choice"){
+        var opts=it[5]||[["yes","Yes"],["no","No"]];
         c+='<div class="q yn" data-q="'+k+'"><div><p class="t" id="t_'+k+'">'+esc(it[1])+'</p><p class="why" id="w_'+k+'">'+esc(it[2])+'</p>'+
           '<div class="yngrp" role="radiogroup" aria-labelledby="t_'+k+'" aria-describedby="w_'+k+'">'+
-          '<label><input type="radio" name="yn_'+k+'" data-yn="'+k+'" value="yes"> Yes</label>'+
-          '<label><input type="radio" name="yn_'+k+'" data-yn="'+k+'" value="no"> No</label></div></div></div>';
+          opts.map(function(o){return '<label><input type="radio" name="yn_'+k+'" data-yn="'+k+'" value="'+o[0]+'"> '+esc(o[1])+'</label>'}).join("")+'</div>'+
+          (kind==="yntext"?'<input type="text" class="after" data-note="'+k+'" placeholder="'+esc(it[4]||"Their answer")+'" aria-label="Details: '+esc(it[1])+'">':'')+'</div></div>';
       }else{
         c+='<div class="q" data-q="'+k+'"><input type="checkbox" id="c_'+k+'" data-check="'+k+'" aria-describedby="w_'+k+'">'+
           '<div><label class="t" for="c_'+k+'">'+esc(it[1])+'</label><p class="why" id="w_'+k+'">'+esc(it[2])+'</p>'+
@@ -498,6 +526,7 @@ function optSummary(o){
 function fmtDp(v,dp){var r=Math.round(v*Math.pow(10,dp))/Math.pow(10,dp);return String(r)}
 
 /* ---------- render outputs ---------- */
+var VIEW=load("mlc.view.v1","pi")==="all"?"all":"pi";
 var activeEl=null;
 function refresh(src){
   if(!src)renderOptions();
@@ -518,8 +547,13 @@ function refresh(src){
 
   var c=calc(S), hy=c.horizon;
   var set_=function(sel,t){var e=$(sel);if(e)e.textContent=t};
-  set_("#o-pmt",money(c.payment));set_("#o-loan",money(c.loan));set_("#o-upfront",money(c.upfront));
-  set_("#o-int",money(c.interest));set_("#o-total",money(c.total));set_("#m-pmt",money(c.payment));set_("#m-total",money(c.total));
+  var allV=VIEW==="all";
+  set_("#o-pmt",money(allV?c.monthlyAll:c.payment));set_("#o-unit",allV?"per month, with estimated property tax, insurance, and PMI":"per month, before taxes, insurance, and PMI");
+  set_("#b-pi",money(c.payment));set_("#b-tax",money(c.tax));set_("#b-ins",money(c.ins));set_("#b-pmi",c.pmiOn?money(c.pmi):"$0 (20% down)");
+  $("#o-brk").hidden=!allV;set_("#m-lab",allV?"Monthly total ":"Monthly P&I ");
+  $$("[data-view]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.view===VIEW))});
+set_("#o-loan",money(c.loan));set_("#o-upfront",money(c.upfront));
+  set_("#o-int",money(c.interest));set_("#o-total",money(c.total));set_("#m-pmt",money(allV?c.monthlyAll:c.payment));set_("#m-total",money(c.total));
   $$(".hzy").forEach(function(e){e.textContent=hy});
   var be=$("#o-be"),bl=$("#o-be-l");be.className="";
   if(c.be!=null){bl.textContent="Points break-even";be.textContent=Math.ceil(c.be)+" months ("+(c.be/12).toFixed(1)+" yrs)";be.className=c.be/12<=hy?"pos":"neg"}
@@ -530,6 +564,8 @@ function refresh(src){
   $$("[data-out]").forEach(function(e){
     var k=e.dataset.out,t="";
     if(k==="subScenario")t=money(c.loan)+" loan";
+    if(k==="subTax")t=money(c.tax+c.ins+c.pmi)+" a month";
+    if(k==="pmiRead")t=c.pmiOn?"Your down payment is under 20%, so PMI adds about "+money(c.pmi)+" a month. It usually ends once you owe 80% of the home's value. Ask each lender how it is removed.":"At 20% down or more there is no PMI, so this adds nothing.";
     if(k==="subPricing")t=num(S.pricing.rate)+"% rate";
     if(k==="subFees")t=money(c.feesSum)+" lender fees";
     if(k==="subLock")t=num(S.lock.days)+" days";
@@ -590,6 +626,10 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){if(e.target.dataset&&(e.target.dataset.check||e.target.dataset.flag||e.target.dataset.yn||e.target.tagName==="SELECT"))e.target.dispatchEvent(new Event("input",{bubbles:true}))});
 
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("[data-view]");if(!b)return;
+  VIEW=b.dataset.view==="all"?"all":"pi";save("mlc.view.v1",VIEW);refresh();
+});
 var toastT;
 function toast(msg,undo){
   var t=$("#toast");t.textContent="";var m=document.createElement("span");m.textContent=msg;t.appendChild(m);
@@ -634,7 +674,7 @@ function reportMd(r,hy){
   if(num(r.pricing.parRate)>0)L.push("| Par rate | "+num(r.pricing.parRate)+"% |");
   if(num(r.pricing.apr)>0)L.push("| APR | "+num(r.pricing.apr)+"% |");
   L.push("| Discount points | "+num(r.pricing.pointsPct)+"% ("+money(c.pointsUsd)+") |","| Lender credits | "+num(r.pricing.creditsPct)+"% ("+money(c.creditsUsd)+") |");
-  L.push("| Monthly principal and interest | "+money(c.payment)+" |","| Lender costs due at closing | "+money(c.upfront)+" |","| Interest over "+c.horizon+" years | "+money(c.interest)+" |","| **Total cost of borrowing over "+c.horizon+" years** | **"+money(c.total)+"** |");
+  L.push("| Monthly principal and interest | "+money(c.payment)+" |","| Estimated property tax per month ("+num(normSc(JSON.parse(JSON.stringify(r.scenario))).taxRate)+"% of price a year) | "+money(c.tax)+" |","| Estimated homeowners insurance per month | "+money(c.ins)+" |","| Estimated PMI per month | "+(c.pmiOn?money(c.pmi)+" ("+num(normSc(JSON.parse(JSON.stringify(r.scenario))).pmiRate)+"% of loan a year)":"none, 20% down or more")+" |","| **Estimated total monthly payment** | **"+money(c.monthlyAll)+"** |","| Lender costs due at closing | "+money(c.upfront)+" |","| Interest over "+c.horizon+" years | "+money(c.interest)+" |","| **Total cost of borrowing over "+c.horizon+" years** | **"+money(c.total)+"** |");
   if(c.be!=null)L.push("| Points break-even | "+Math.ceil(c.be)+" months ("+(c.be/12).toFixed(1)+" years) |");
   if(c.bePer!=null)L.push("| Rate reduction per point | "+c.bePer.toFixed(3)+"% |");
   if(c.creditExtra!=null)L.push("| Extra monthly payment from credits | "+money(c.creditExtra)+" |");
@@ -654,7 +694,7 @@ function reportMd(r,hy){
   L.push("","## Questions asked ("+progress(r)+" of "+TOTAL_Q+" answered)","");
   CHECKS.forEach(function(g){
     L.push("### "+g.g,"");
-    g.items.forEach(function(it){var c2=r.checks[it[0]]||{};var an=it[3]==="yn"?(c2.a?(c2.a==="yes"?"Yes":"No"):""):(c2.n||"");L.push("- ["+(c2.d?"x":" ")+"] "+it[1]+(an?"\n  - Answer: "+String(an).replace(/\n/g," "):""))});
+    g.items.forEach(function(it){var c2=r.checks[it[0]]||{};var po=it[5]||[["yes","Yes"],["no","No"]],pl=po.filter(function(o){return o[0]===c2.a})[0],an=(it[3]==="yn"||it[3]==="choice")?(pl?pl[1]:""):(it[3]==="yntext"?[pl?pl[1]:"",c2.n||""].filter(Boolean).join(". "):(c2.n||""));L.push("- ["+(c2.d?"x":" ")+"] "+it[1]+(an?"\n  - Answer: "+String(an).replace(/\n/g," "):""))});
     L.push("");
   });
   if(r.notes)L.push("## Notes","",r.notes,"");
@@ -692,6 +732,7 @@ function renderSaved(){
   h+=grp("What you pay");
   h+=row("Total cost over "+hy+" years",cs.map(function(c){return c.total}),money,best("t",cs.map(function(c){return c.total})));
   h+=row("Monthly principal and interest",cs.map(function(c){return c.payment}),money,best("p",cs.map(function(c){return c.payment})));
+  h+=row("Est. monthly total with taxes, insurance, PMI",cs.map(function(c){return c.monthlyAll}),money,best("m",cs.map(function(c){return c.monthlyAll})));
   h+=row("Lender costs at closing",cs.map(function(c){return c.upfront}),money,best("u",cs.map(function(c){return c.upfront})));
   h+=row("Interest over "+hy+" years",cs.map(function(c){return c.interest}),money,best("i",cs.map(function(c){return c.interest})));
   h+=grp("Pricing");
@@ -721,7 +762,7 @@ document.addEventListener("click",function(e){
   if(b.dataset.act==="rmopt"){S.options.splice(parseInt(b.dataset.i,10),1);renderOptions();refresh(b);persist();return}
   if(b.dataset.act==="useopt"){var o=S.options[parseInt(b.dataset.i,10)],p=num(o.pts);S.pricing.rate=num(o.rate);S.pricing.pointsPct=p>0?p:0;S.pricing.creditsPct=p<0?-p:0;refresh(b);persist();say("Applied "+num(o.rate)+"% to Rate and points.");return}
   var id=b.dataset.id,list=reports(),r=list.find(function(x){return x.id===id});
-  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));if(!S.options)S.options=[];if(!S.feeFlags)S.feeFlags={};save(STORE_DRAFT,S);location.hash="#/new"}
+  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));if(!S.options)S.options=[];if(!S.feeFlags)S.feeFlags={};normSc(S.scenario);save(STORE_DRAFT,S);location.hash="#/new"}
   if(b.dataset.act==="dl"&&r){download(slug(r.lender.name)+"-"+r.lender.quoteDate+".md",reportMd(r,load(STORE_HZ,7)))}
   if(b.dataset.act==="del"&&r){
     putReports(list.filter(function(x){return x.id!==id}));updateCount();renderSaved();
