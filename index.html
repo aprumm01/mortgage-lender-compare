@@ -611,6 +611,8 @@ document.addEventListener("input",function(e){
     else v=t.value;
     if(path==="scenario.term"||path==="lock.floatDown"||path==="broker.model"||t.tagName==="SELECT")v=(path==="scenario.term")?parseInt(t.value,10):t.value;
     set(path,v);
+    /* with no points or credits, the rate after IS the starting rate, so keep them together */
+    if(path==="pricing.parRate"&&v!==""&&!num(S.pricing.pointsPct)&&!num(S.pricing.creditsPct))S.pricing.rate=v;
   }else if(t.dataset.derive){
     var d=getDerive(t.dataset.derive);d.set(t.value===""?0:parseFloat(t.value));
   }else if(t.dataset.check){
