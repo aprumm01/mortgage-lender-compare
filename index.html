@@ -104,7 +104,7 @@ textarea{min-height:110px;resize:vertical}
 .q input[type=text]{min-height:38px;padding:6px 10px;font-size:14px}
 
 /* tally */
-.tally{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;background:var(--raised);color:var(--on-ink);border:1px solid var(--rule);border-radius:14px;padding:24px;line-height:1.65}
+.tally{position:sticky;top:76px;background:var(--raised);color:var(--on-ink);border:1px solid var(--rule);border-radius:14px;padding:24px;line-height:1.65}
 .tally [hidden]{display:none}
 .ptabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--on-ink-rule);border-radius:12px;margin-bottom:6px}
 .ptabs button{appearance:none;border:0;background:none;color:var(--on-ink2);font:600 14px/1.25 var(--body);min-height:44px;padding:6px 10px;border-radius:8px;cursor:pointer}
@@ -125,6 +125,37 @@ textarea{min-height:110px;resize:vertical}
 .tally input[type=range]{width:100%;accent-color:oklch(78% 0.12 264);height:28px}
 .tally .note{font-size:13px;color:var(--on-ink2);margin:10px 0 0}
 .tally .actions{display:grid;gap:10px;margin-top:20px}
+.tally .actions .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ptabs.three{grid-template-columns:1fr 1fr 1fr}
+.ptabs.three button{font-size:13px;padding:4px 6px}
+.tally .note.first{margin:6px 0 0}
+.wt{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.wt th{font-weight:600;color:var(--on-ink2);text-align:right;padding:4px 0 6px;font-size:12px}
+.wt th:first-child{text-align:left}
+.wt td{padding:6px 0;border-top:1px solid var(--on-ink-rule);text-align:right;font-weight:600}
+.wt td:first-child{text-align:left;font-weight:400;color:var(--on-ink2);padding-right:8px}
+.wt tr.key td{font-size:14px}
+.wt td:first-child{white-space:nowrap}
+.wt td.best{color:var(--ok-on-ink)}
+@media (max-height:940px){
+  .tally{padding:16px 18px;line-height:1.4}
+  .tally .big{font-size:38px;margin:4px 0 0}
+  .tally dl{margin-top:10px;gap:0}
+  .tally .line{padding:5px 0}
+  .tally dt{font-size:13px}.tally dd{font-size:14px}
+  .tally .actions{margin-top:12px;gap:8px}
+  .tally .brk{margin-top:8px}
+  .tally .unit{font-size:13px}
+}
+@media (max-height:760px){
+  .tally .btn{min-height:40px}.ptabs button{min-height:40px}
+  .wt td{padding:3px 0}.wf{margin-top:6px}.wt{margin-top:6px}
+  .tally .line{padding:3px 0}
+}
+#v-inv .delta{margin:10px 0 0;font-weight:600;font-size:14px;line-height:1.35}
+#v-inv .warn{margin:6px 0 0;font-size:12px;line-height:1.35;color:var(--bad-on-ink)}
+#v-inv .note{font-size:12px;line-height:1.35;margin:6px 0 0}
+.wt td,.wt th{line-height:1.25}
 .wi{margin-top:20px;padding-top:16px;border-top:1px solid var(--on-ink-rule)}
 .wi summary{font-weight:600;font-size:14px;cursor:pointer;min-height:32px;display:flex;align-items:center}
 .wi .wf{display:grid;gap:10px;margin:10px 0}
@@ -140,6 +171,8 @@ textarea{min-height:110px;resize:vertical}
 .wi .delta{margin:12px 0 0;font-weight:600;font-size:14px}
 .wi .warn{margin:8px 0 0;font-size:13px;color:var(--bad-on-ink)}
 .wi .btn{margin-top:10px;width:100%}
+.wf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.wf label{display:grid;gap:4px;font-size:12px;color:var(--on-ink2)}
 .tally .btn{border-color:var(--on-ink);background:transparent;color:var(--on-ink)}
 .tally .btn:hover{background:oklch(97% 0.006 250 / .12)}
 .tally .btn.primary{background:var(--on-ink);color:var(--fog)}
@@ -221,47 +254,39 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
     </div>
 
     <aside class="tally" aria-label="Quote totals">
-      <div class="ptabs" role="group" aria-label="Monthly payment view">
+      <div class="ptabs three" role="group" aria-label="Payment view">
         <button type="button" data-view="pi" aria-pressed="true">Principal and interest</button>
         <button type="button" data-view="all" aria-pressed="false">Total with taxes and insurance</button>
+        <button type="button" data-view="inv" aria-pressed="false">Invert</button>
       </div>
-      <div class="big" id="o-pmt" aria-live="polite">$0</div>
-      <div class="unit" id="o-unit">per month, before taxes, insurance, and PMI</div>
-      <dl class="brk" id="o-brk" hidden>
-        <div class="line"><dt>Principal and interest</dt><dd id="b-pi">$0</dd></div>
-        <div class="line"><dt>Property tax</dt><dd id="b-tax">$0</dd></div>
-        <div class="line"><dt>Homeowners insurance</dt><dd id="b-ins">$0</dd></div>
-        <div class="line"><dt>PMI</dt><dd id="b-pmi">$0</dd></div>
-      </dl>
-      <dl>
-        <div class="line"><dt>Loan amount</dt><dd id="o-loan">$0</dd></div>
-        <div class="line"><dt>Lender costs due at closing</dt><dd id="o-upfront">$0</dd></div>
-        <div class="line"><dt>Interest over <span class="hzy">7</span> years</dt><dd id="o-int">$0</dd></div>
-        <div class="line"><dt>Total cost of borrowing</dt><dd id="o-total">$0</dd></div>
-        <div class="line"><dt id="o-be-l">Points break-even</dt><dd id="o-be">n/a</dd></div>
-        <div class="line"><dt>Questions answered</dt><dd id="o-prog">0 of 0</dd></div>
-      </dl>
-      <div class="hz">
-        <label for="hz">How long will you keep this loan? <span><span class="hzy">7</span> yrs</span></label>
-        <input type="range" id="hz" min="1" max="30" step="1" data-bind="scenario.horizon">
-        <p class="note">Total cost of borrowing is lender costs plus interest paid over this time. Third-party fees (appraisal, title) are the same at every lender and are left out.</p>
+      <div id="v-main">
+        <div class="big" id="o-pmt" aria-live="polite">$0</div>
+        <div class="unit" id="o-unit">per month, before taxes, insurance, and PMI</div>
+        <dl class="brk" id="o-brk" hidden>
+          <div class="line"><dt>Principal and interest</dt><dd id="b-pi">$0</dd></div>
+          <div class="line"><dt>Property tax</dt><dd id="b-tax">$0</dd></div>
+          <div class="line"><dt>Homeowners insurance</dt><dd id="b-ins">$0</dd></div>
+          <div class="line"><dt>PMI</dt><dd id="b-pmi">$0</dd></div>
+        </dl>
+        <dl>
+          <div class="line"><dt>Loan amount</dt><dd id="o-loan">$0</dd></div>
+          <div class="line"><dt>Lender costs due at closing</dt><dd id="o-upfront">$0</dd></div>
+          <div class="line"><dt>Interest over <span class="hzy">7</span> years</dt><dd id="o-int">$0</dd></div>
+          <div class="line"><dt>Total cost of borrowing</dt><dd id="o-total">$0</dd></div>
+        </dl>
       </div>
-      <details class="wi" id="wi" open>
-        <summary>If the seller offers money: credit or price cut?</summary>
-        <p class="note">Compares the same dollars two ways. As a credit, the seller pays for points that lower your rate. As a price cut, the loan shrinks and the rate stays at par. Down payment stays the same in both.</p>
+      <div id="v-inv" hidden>
         <div class="wf">
-          <label for="wi-amt">Amount the seller would give or cut
+          <label for="wi-amt">Seller gives or cuts
             <div class="num"><span aria-hidden="true">$</span><input id="wi-amt" type="number" inputmode="decimal" min="0" step="1000" data-bind="whatif.amount" aria-label="Seller credit or price cut in dollars"></div></label>
-          <label for="wi-rate">Rate that credit really gets you (optional)
+          <label for="wi-rate">Credit gets you (optional)
             <div class="num"><input id="wi-rate" type="number" inputmode="decimal" min="0" step="0.125" data-bind="whatif.rate" aria-label="Rate the credit gets you, optional"><span aria-hidden="true">%</span></div></label>
         </div>
         <div id="wi-out" aria-live="polite"></div>
-        <button class="btn" id="wi-flip" type="button"></button>
-      </details>
+      </div>
       <div class="actions">
         <button class="btn primary" id="btnSave" type="button">Save this lender</button>
-        <button class="btn" id="btnDownload" type="button">Download report (.md)</button>
-        <button class="btn" id="btnNext" type="button">Start next lender</button>
+        <div class="two"><button class="btn" id="btnDownload" type="button">Download .md</button><button class="btn" id="btnNext" type="button">Next lender</button></div>
       </div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </aside>
@@ -390,28 +415,26 @@ function whatif(r){
   return {A:mk(price,rateA,0),B:mk(price-X,par,X),X:X,par:par,usedRate:usedRate,over:over,pts:pts,hy:hy,capPct:capPct,capUsd:price*capPct/100};
 }
 function wiHtml(r){
-  var w=whatif(r),mode=(r.whatif&&r.whatif.mode)==="cut"?"cut":"credit",X=w.X,hy=w.hy;
+  var w=whatif(r),X=w.X,hy=w.hy;
   var r3=function(x){return String(parseFloat(x.toFixed(3)))};
-  if(!X)return {html:'<p class="note">Type an amount to compare. For example, $50,000.</p>',btn:"Invert: price cut instead"};
-  function block(k,first){
-    var d=k==="A"?w.A:w.B,best=(w.A.net<=w.B.net)===(k==="A");
-    var t=k==="A"?"Seller credit buys down the rate":"Price cut instead";
-    var sub=k==="A"?(w.over?"Rate you entered: ":"")+money(X)+(w.over?"":" buys "+r3(w.pts)+" points")+", rate "+r3(w.par)+"% to "+r3(d.rate)+"%":"Price falls to "+money(d.price)+", rate stays "+r3(d.rate)+"%";
-    return '<div class="case'+(first?' first':'')+'"><h3>'+t+(best?'<span class="win">Lower net cost</span>':'')+'</h3><p class="csub">'+sub+'</p><dl>'+
-      '<div class="line"><dt>Monthly principal and interest</dt><dd>'+money(d.pi)+'</dd></div>'+
-      '<div class="line key"><dt>Monthly total with taxes, insurance, PMI</dt><dd>'+money(d.monthly)+'</dd></div>'+
-      '<div class="line"><dt>Cash at closing (down payment and lender costs)</dt><dd>'+money(d.cash)+'</dd></div>'+
-      '<div class="line"><dt>Interest over '+hy+' years</dt><dd>'+money(d.interest)+'</dd></div>'+
-      '<div class="line"><dt>Taxes, insurance, PMI over '+hy+' years</dt><dd>'+money(d.extras)+'</dd></div>'+
-      '<div class="line"><dt>Price reduction</dt><dd>'+(d.cut?"-"+money(d.cut):"$0")+'</dd></div>'+
-      '<div class="line key"><dt>Net cost over '+hy+' years</dt><dd>'+money(d.net)+'</dd></div></dl></div>';
+  if(!X)return {html:'<p class="note">Type an amount, for example $50,000, to compare the two side by side.</p>'};
+  var A=w.A,B=w.B;
+  function row(l,a,b,key,lowIsBest){
+    var ca="",cb="";if(lowIsBest){if(a.v<b.v)ca=" best";else if(b.v<a.v)cb=" best"}
+    return '<tr'+(key?' class="key"':'')+'><td>'+l+'</td><td class="'+ca.trim()+'">'+a.t+'</td><td class="'+cb.trim()+'">'+b.t+'</td></tr>';
   }
-  var dm=w.B.monthly-w.A.monthly,dn=w.B.net-w.A.net;
-  var delta='The price cut is '+money(Math.abs(dm))+' a month '+(dm<0?'cheaper':'more expensive')+' than the credit. Over '+hy+' years the '+(dn<0?'price cut':'credit')+' comes out '+money(Math.abs(dn))+' ahead.';
-  var warn=X<=w.capUsd?"":'<p class="warn">Conventional loans usually cap seller credits near '+w.capPct+'% of the price ('+money(w.capUsd)+' here). '+money(X)+' is over that, so confirm with the lender what applies. A price cut has no such limit.</p>';
-  var note=(w.usedRate?'<p class="note">No starting rate is entered, so the rate above is treated as par.</p>':'')+(w.over?'':'<p class="note">The credit rate uses your "how much one point lowers the rate" number. Big buy-downs are rarely priced in a straight line, so enter the lender\'s real rate above when you have it.</p>');
-  var order=mode==="credit"?block("A",true)+block("B",false):block("B",true)+block("A",false);
-  return {html:order+'<p class="delta">'+delta+'</p>'+warn+note+'<p class="note">Net cost is lender costs, interest, taxes, insurance, and PMI, minus any price cut. It leaves out principal, which you get back as equity.</p>',btn:mode==="credit"?"Invert: price cut instead":"Invert: credit for points instead"};
+  var m=function(v){return {v:v,t:money(v)}};
+  var tbl='<table class="wt"><thead><tr><th></th><th scope="col">Credit</th><th scope="col">Price cut</th></tr></thead><tbody>'+
+    row("Price",m(A.price),m(B.price),false,false)+
+    row("Rate",{v:A.rate,t:r3(A.rate)+"%"},{v:B.rate,t:r3(B.rate)+"%"},false,false)+
+    row("Principal and interest",m(A.pi),m(B.pi),false,true)+
+    row("Total a month",m(A.monthly),m(B.monthly),true,true)+
+    row("Net cost, "+hy+" yrs",m(A.net),m(B.net),true,true)+'</tbody></table>';
+  var dm=B.monthly-A.monthly,dn=B.net-A.net;
+  var delta='Price cut: '+money(Math.abs(dm))+' a month '+(dm<0?'less':'more')+'. Over '+hy+' years the '+(dn<0?'price cut':'credit')+' is '+money(Math.abs(dn))+' ahead.';
+  var warn=X<=w.capUsd?"":'<p class="warn">Conventional loans usually cap seller credits near '+w.capPct+'% of price ('+money(w.capUsd)+').</p>';
+  var foot='<p class="note">'+(w.over?'':'Credit rate uses your per-point number. ')+(w.usedRate?'No starting rate yet, so the rate above counts as par. ':'')+'Net cost: lender costs, interest, taxes, insurance, PMI, less any price cut.</p>';
+  return {html:tbl+'<p class="delta">'+delta+'</p>'+warn+foot};
 }
 var SC_DEF={taxRate:0.85,insurance:2000,pmiRate:0.6};
 function normSc(sc){for(var k in SC_DEF)if(sc[k]==null)sc[k]=SC_DEF[k];return sc}
@@ -493,6 +516,7 @@ function buildSheet(){
       boxes:box("$","",'id="%ID%" data-bind="scenario.down"',"Down payment in dollars")+box("","%",'data-derive="downPct"',"Down payment percent"),
       hint:"Under 20% down usually adds mortgage insurance. Ask each lender for the PMI quote."})+
     fsel("scenario.term","Loan term",[["30","30 years"],["20","20 years"],["15","15 years"]])+
+    fnum("scenario.horizon","Years you expect to keep this loan",{min:1,max:30,step:1,slider:true,cls:"full",hint:"Total cost of borrowing and the Invert tab count lender costs and interest over this time. Third-party fees like appraisal and title are left out, since every lender has them."})+
     '<div class="field"><span class="lab">Loan amount</span><div class="num"><span>$</span><input type="text" readonly aria-label="Loan amount" data-out-val="loan"></div></div>');
 
   h+=section("Taxes, insurance and PMI","Estimates that feed the Total with taxes and insurance view. Property tax and insurance are the same for every lender. PMI changes with each quote, so update it for each lender.","subTax",
@@ -614,7 +638,7 @@ function optSummary(o){
 function fmtDp(v,dp){var r=Math.round(v*Math.pow(10,dp))/Math.pow(10,dp);return String(r)}
 
 /* ---------- render outputs ---------- */
-var VIEW=load("mlc.view.v1","pi")==="all"?"all":"pi";
+var VIEW=(function(v){return v==="all"||v==="inv"?v:"pi"})(load("mlc.view.v1","pi"));
 var activeEl=null;
 function refresh(src){
   if(!src)renderOptions();
@@ -635,19 +659,16 @@ function refresh(src){
 
   var c=calc(S), hy=c.horizon;
   var set_=function(sel,t){var e=$(sel);if(e)e.textContent=t};
-  var allV=VIEW==="all";
+  var allV=VIEW==="all",invV=VIEW==="inv";
+  $("#v-main").hidden=invV;$("#v-inv").hidden=!invV;
   set_("#o-pmt",money(allV?c.monthlyAll:c.payment));set_("#o-unit",allV?"per month, with estimated property tax, insurance, and PMI":"per month, before taxes, insurance, and PMI");
-  var wo=wiHtml(S);if($("#wi-out").dataset.h!==wo.html){$("#wi-out").innerHTML=wo.html;$("#wi-out").dataset.h=wo.html}set_("#wi-flip",wo.btn);
+  if(invV){var wo=wiHtml(S);if($("#wi-out").dataset.h!==wo.html){$("#wi-out").innerHTML=wo.html;$("#wi-out").dataset.h=wo.html}}
   set_("#b-pi",money(c.payment));set_("#b-tax",money(c.tax));set_("#b-ins",money(c.ins));set_("#b-pmi",c.pmiOn?money(c.pmi):"$0 (20% down)");
-  $("#o-brk").hidden=!allV;set_("#m-lab",allV?"Monthly total ":"Monthly P&I ");
+  $("#o-brk").hidden=!allV;set_("#m-lab",(allV||invV)?"Monthly total ":"Monthly P&I ");
   $$("[data-view]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.view===VIEW))});
 set_("#o-loan",money(c.loan));set_("#o-upfront",money(c.upfront));
-  set_("#o-int",money(c.interest));set_("#o-total",money(c.total));set_("#m-pmt",money(allV?c.monthlyAll:c.payment));set_("#m-total",money(c.total));
+  set_("#o-int",money(c.interest));set_("#o-total",money(c.total));set_("#m-pmt",money((allV||invV)?c.monthlyAll:c.payment));set_("#m-total",money(c.total));
   $$(".hzy").forEach(function(e){e.textContent=hy});
-  var be=$("#o-be"),bl=$("#o-be-l");be.className="";
-  if(c.be!=null){bl.textContent="Points break-even";be.textContent=Math.ceil(c.be)+" months ("+(c.be/12).toFixed(1)+" yrs)";be.className=c.be/12<=hy?"pos":"neg"}
-  else if(c.creditExtra!=null){bl.textContent="Extra per month for credit";be.textContent=money(c.creditExtra);be.className="neg"}
-  else {bl.textContent="Points break-even";be.textContent=num(S.pricing.parRate)>0?"no points paid":"add par rate"}
   var done=progress(S);set_("#o-prog",done+" of "+TOTAL_Q);
   $$("[data-out-val='loan']").forEach(function(e){e.value=Math.round(c.loan).toLocaleString("en-US")});
   $$("[data-out]").forEach(function(e){
@@ -720,11 +741,7 @@ document.addEventListener("change",function(e){if(e.target.dataset&&(e.target.da
 
 document.addEventListener("click",function(e){
   var b=e.target.closest&&e.target.closest("[data-view]");if(!b)return;
-  VIEW=b.dataset.view==="all"?"all":"pi";save("mlc.view.v1",VIEW);refresh();
-});
-document.addEventListener("click",function(e){
-  if(!(e.target.closest&&e.target.closest("#wi-flip")))return;
-  S.whatif.mode=S.whatif.mode==="cut"?"credit":"cut";refresh();persist();
+  VIEW=(b.dataset.view==="all"||b.dataset.view==="inv")?b.dataset.view:"pi";save("mlc.view.v1",VIEW);refresh();
 });
 var toastT;
 function toast(msg,undo){
