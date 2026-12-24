@@ -148,6 +148,7 @@ textarea{min-height:110px;resize:vertical}
   .tally .unit{font-size:13px}
 }
 @media (max-height:760px){
+  #v-inv .def{display:none}
   .tally .btn{min-height:40px}.ptabs button{min-height:40px}
   .wt td{padding:3px 0}.wf{margin-top:6px}.wt{margin-top:6px}
   .tally .line{padding:3px 0}
@@ -172,6 +173,7 @@ textarea{min-height:110px;resize:vertical}
 .wi .warn{margin:8px 0 0;font-size:13px;color:var(--bad-on-ink)}
 .wi .btn{margin-top:10px;width:100%}
 .wf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.wf.one{grid-template-columns:1fr}
 .wf label{display:grid;gap:4px;font-size:12px;color:var(--on-ink2)}
 .tally .btn{border-color:var(--on-ink);background:transparent;color:var(--on-ink)}
 .tally .btn:hover{background:oklch(97% 0.006 250 / .12)}
@@ -276,11 +278,9 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
         </dl>
       </div>
       <div id="v-inv" hidden>
-        <div class="wf">
-          <label for="wi-amt">Seller gives or cuts
-            <div class="num"><span aria-hidden="true">$</span><input id="wi-amt" type="number" inputmode="decimal" min="0" step="1000" data-bind="whatif.amount" aria-label="Seller credit or price cut in dollars"></div></label>
-          <label for="wi-rate">Credit gets you (optional)
-            <div class="num"><input id="wi-rate" type="number" inputmode="decimal" min="0" step="0.125" data-bind="whatif.rate" aria-label="Rate the credit gets you, optional"><span aria-hidden="true">%</span></div></label>
+        <div class="wf one">
+          <label for="wi-amt">Price reduction to compare
+            <div class="num"><span aria-hidden="true">$</span><input id="wi-amt" type="number" inputmode="decimal" min="0" step="1000" data-bind="whatif.amount" aria-label="Price reduction in dollars"></div></label>
         </div>
         <div id="wi-out" aria-live="polite"></div>
       </div>
@@ -360,13 +360,13 @@ function blank(keepScenario){
     fees:{origination:0,underwriting:0,processing:0,application:0,other:0,thirdParty:0},
     lock:{days:45,cost:0,floatDown:"unknown",floatCost:0,floatTrigger:""},
     broker:{model:"na",amount:0},
-    checks:{},options:[],feeFlags:{},whatif:{amount:keepScenario&&S&&S.whatif?num(S.whatif.amount):0,rate:"",mode:"credit"},notes:""};
+    checks:{},options:[],feeFlags:{},whatif:{amount:keepScenario&&S&&S.whatif&&num(S.whatif.amount)>0?num(S.whatif.amount):"",rate:"",mode:"credit"},notes:""};
 }
 var S=null;
 S=load(STORE_DRAFT,null)||blank(false);
 if(!S.options)S.options=[];
 if(!S.feeFlags)S.feeFlags={};
-normSc(S.scenario);normPr(S.pricing);if(!S.whatif)S.whatif={amount:0,rate:"",mode:"credit"};
+normSc(S.scenario);normPr(S.pricing);if(!S.whatif)S.whatif={amount:"",rate:"",mode:"credit"};if(!num(S.whatif.amount))S.whatif.amount="";
 
 function get(path){return path.split(".").reduce(function(o,k){return o&&o[k]},S)}
 function set(path,v){var ks=path.split("."),last=ks.pop();ks.reduce(function(o,k){return o[k]},S)[last]=v}
@@ -400,40 +400,42 @@ function syncPricing(ch){
   }else if(!num(P.pointsPct)&&!num(P.creditsPct)){P.rate=par}
 }
 function whatif(r){
-  var c=calc(r),sc=normSc(JSON.parse(JSON.stringify(r.scenario))),pr=r.pricing,w=r.whatif||{},X=Math.max(0,num(w.amount));
-  var price=num(sc.price),down=num(sc.down),term=num(sc.term)||30,hy=c.horizon,pp=num(pr.perPoint);
+  /* Left case: price stays, and the points and rate come from Rate and points (the seller pays the points).
+     Right case: price drops by the amount typed, and the rate is par. */
+  var c=calc(r),sc=normSc(JSON.parse(JSON.stringify(r.scenario))),pr=r.pricing,w=r.whatif||{};
+  var price=num(sc.price),down=num(sc.down),term=num(sc.term)||30,hy=c.horizon;
   var par=num(pr.parRate),usedRate=false;if(!par){par=num(pr.rate);usedRate=true}
+  var credit=c.pointsUsd,cut=num(w.amount)>0?num(w.amount):credit,dflt=!(num(w.amount)>0);
   var closing=c.feesSum+c.brokerFee+c.lockCost;
-  function mk(p,rate,cut){
+  function mk(p,rate,cutv){
     var loan=Math.max(0,p-down),pi=pmt(rate,term*12,loan),tax=p*num(sc.taxRate)/1200,ins=num(sc.insurance)/12;
     var pmi=(p>0&&loan/p>0.8)?loan*num(sc.pmiRate)/1200:0,interest=interestOver(rate,term,loan,hy*12),extras=(tax+ins+pmi)*12*hy;
-    return {price:p,loan:loan,rate:rate,pi:pi,monthly:pi+tax+ins+pmi,cash:down+closing,interest:interest,extras:extras,cut:cut,net:closing+interest+extras-cut};
+    return {price:p,loan:loan,rate:rate,pi:pi,monthly:pi+tax+ins+pmi,cash:down+closing,interest:interest,extras:extras,cut:cutv,net:closing+interest+extras-cutv};
   }
-  var loanA=Math.max(0,price-down),pts=loanA?X/loanA*100:0,over=num(w.rate)>0;
-  var rateA=over?num(w.rate):Math.max(0,par-pp*pts);
-  var ltv=price?loanA/price:0,capPct=ltv>0.9?3:ltv>0.75?6:9;
-  return {A:mk(price,rateA,0),B:mk(price-X,par,X),X:X,par:par,usedRate:usedRate,over:over,pts:pts,hy:hy,capPct:capPct,capUsd:price*capPct/100};
+  var loanA=Math.max(0,price-down),ltv=price?loanA/price:0,capPct=ltv>0.9?3:ltv>0.75?6:9;
+  return {A:mk(price,num(pr.rate),0),B:mk(price-cut,par,cut),X:cut,credit:credit,dflt:dflt,par:par,usedRate:usedRate,hy:hy,capPct:capPct,capUsd:price*capPct/100};
 }
 function wiHtml(r){
   var w=whatif(r),X=w.X,hy=w.hy;
   var r3=function(x){return String(parseFloat(x.toFixed(3)))};
-  if(!X)return {html:'<p class="note">Type an amount, for example $50,000, to compare the two side by side.</p>'};
+  if(!X)return {html:'<p class="note">Enter points under Rate and points, or type a price reduction here, to compare the two side by side.</p>'};
   var A=w.A,B=w.B;
   function row(l,a,b,key,lowIsBest){
     var ca="",cb="";if(lowIsBest){if(a.v<b.v)ca=" best";else if(b.v<a.v)cb=" best"}
     return '<tr'+(key?' class="key"':'')+'><td>'+l+'</td><td class="'+ca.trim()+'">'+a.t+'</td><td class="'+cb.trim()+'">'+b.t+'</td></tr>';
   }
   var m=function(v){return {v:v,t:money(v)}};
-  var tbl='<table class="wt"><thead><tr><th></th><th scope="col">Credit</th><th scope="col">Price cut</th></tr></thead><tbody>'+
+  var tbl='<table class="wt"><thead><tr><th></th><th scope="col">Buy down</th><th scope="col">Price cut</th></tr></thead><tbody>'+
     row("Price",m(A.price),m(B.price),false,false)+
-    row("Rate",{v:A.rate,t:r3(A.rate)+"%"},{v:B.rate,t:r3(B.rate)+"%"},false,false)+
+    row("Rate",{v:A.rate,t:r3(A.rate)+"%"},{v:B.rate,t:r3(B.rate)+"%"},false,true)+
+    row("Interest, "+hy+" yrs",m(A.interest),m(B.interest),false,true)+
     row("Principal and interest",m(A.pi),m(B.pi),false,true)+
     row("Total a month",m(A.monthly),m(B.monthly),true,true)+
     row("Net cost, "+hy+" yrs",m(A.net),m(B.net),true,true)+'</tbody></table>';
   var dm=B.monthly-A.monthly,dn=B.net-A.net;
   var delta='Price cut: '+money(Math.abs(dm))+' a month '+(dm<0?'less':'more')+'. Over '+hy+' years the '+(dn<0?'price cut':'credit')+' is '+money(Math.abs(dn))+' ahead.';
-  var warn=X<=w.capUsd?"":'<p class="warn">Conventional loans usually cap seller credits near '+w.capPct+'% of price ('+money(w.capUsd)+').</p>';
-  var foot='<p class="note">'+(w.over?'':'Credit rate uses your per-point number. ')+(w.usedRate?'No starting rate yet, so the rate above counts as par. ':'')+'Net cost: lender costs, interest, taxes, insurance, PMI, less any price cut.</p>';
+  var warn=w.credit<=w.capUsd?"":'<p class="warn">Conventional loans usually cap seller credits near '+w.capPct+'% of price ('+money(w.capUsd)+'), and your points are '+money(w.credit)+'.</p>';
+  var foot='<p class="note">'+(w.usedRate?'No starting rate yet, so the rate above counts as par. ':'')+'Buy down: the seller pays your '+money(w.credit)+' of points. Price cut: '+(w.dflt?'the same '+money(X)+', ':'')+'rate stays at par.</p><p class="note def">Net cost = lender costs + interest + taxes, insurance, PMI, minus any price cut.</p>';
   return {html:tbl+'<p class="delta">'+delta+'</p>'+warn+foot};
 }
 var SC_DEF={taxRate:0.85,insurance:2000,pmiRate:0.6};
@@ -662,6 +664,7 @@ function refresh(src){
   var allV=VIEW==="all",invV=VIEW==="inv";
   $("#v-main").hidden=invV;$("#v-inv").hidden=!invV;
   set_("#o-pmt",money(allV?c.monthlyAll:c.payment));set_("#o-unit",allV?"per month, with estimated property tax, insurance, and PMI":"per month, before taxes, insurance, and PMI");
+  var wa=$("#wi-amt");if(wa)wa.placeholder=c.pointsUsd>0?"Same as points: "+Math.round(c.pointsUsd):"For example 50000";
   if(invV){var wo=wiHtml(S);if($("#wi-out").dataset.h!==wo.html){$("#wi-out").innerHTML=wo.html;$("#wi-out").dataset.h=wo.html}}
   set_("#b-pi",money(c.payment));set_("#b-tax",money(c.tax));set_("#b-ins",money(c.ins));set_("#b-pmi",c.pmiOn?money(c.pmi):"$0 (20% down)");
   $("#o-brk").hidden=!allV;set_("#m-lab",(allV||invV)?"Monthly total ":"Monthly P&I ");
@@ -796,9 +799,10 @@ function reportMd(r,hy){
   var ff=r.feeFlags||{},wv=function(k){return ff[k]?"Yes":""};
   L.push("| Origination | "+money(num(r.fees.origination))+" | "+wv("origination")+" |","| Underwriting | "+money(num(r.fees.underwriting))+" | "+wv("underwriting")+" |","| Processing | "+money(num(r.fees.processing))+" | "+wv("processing")+" |","| Application | "+money(num(r.fees.application))+" | "+wv("application")+" |","| Other | "+money(num(r.fees.other))+" | "+wv("other")+" |");
   if(c.brokerFee)L.push("| Broker fee (borrower-paid) | "+money(c.brokerFee)+" |");
-  if(r.whatif&&num(r.whatif.amount)>0){
-    var w=whatif(r),r3=function(x){return String(parseFloat(x.toFixed(3)))};
-    L.push("","## Seller credit or price cut ("+money(w.X)+")","","| | Credit buys down the rate | Price cut instead |","|---|---|---|",
+  var w0=r.whatif?whatif(r):null;
+  if(w0&&w0.X>0){
+    var w=w0,r3=function(x){return String(parseFloat(x.toFixed(3)))};
+    L.push("","## Seller credit or price cut ("+money(w.X)+")","","| | Seller pays points (buy down) | Price cut instead |","|---|---|---|",
       "| Price | "+money(w.A.price)+" | "+money(w.B.price)+" |","| Rate | "+r3(w.A.rate)+"% | "+r3(w.B.rate)+"% |",
       "| Monthly principal and interest | "+money(w.A.pi)+" | "+money(w.B.pi)+" |",
       "| Monthly total with taxes, insurance, PMI | "+money(w.A.monthly)+" | "+money(w.B.monthly)+" |",
@@ -884,7 +888,7 @@ document.addEventListener("click",function(e){
   if(b.dataset.act==="rmopt"){S.options.splice(parseInt(b.dataset.i,10),1);renderOptions();refresh(b);persist();return}
   if(b.dataset.act==="useopt"){var o=S.options[parseInt(b.dataset.i,10)],p=num(o.pts);S.pricing.rate=num(o.rate);S.pricing.pointsPct=p>0?p:0;S.pricing.creditsPct=p<0?-p:0;var pr0=num(S.pricing.parRate),rr0=num(o.rate);if(pr0>rr0&&p>0)S.pricing.perPoint=Math.round((pr0-rr0)/p*10000)/10000;else if(pr0>0&&rr0>pr0&&p<0)S.pricing.perPoint=Math.round((rr0-pr0)/(-p)*10000)/10000;refresh(b);persist();say("Applied "+num(o.rate)+"% to Rate and points.");return}
   var id=b.dataset.id,list=reports(),r=list.find(function(x){return x.id===id});
-  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));if(!S.options)S.options=[];if(!S.feeFlags)S.feeFlags={};normSc(S.scenario);normPr(S.pricing);if(!S.whatif)S.whatif={amount:0,rate:"",mode:"credit"};save(STORE_DRAFT,S);location.hash="#/new"}
+  if(b.dataset.act==="edit"&&r){S=JSON.parse(JSON.stringify(r));if(!S.options)S.options=[];if(!S.feeFlags)S.feeFlags={};normSc(S.scenario);normPr(S.pricing);if(!S.whatif)S.whatif={amount:"",rate:"",mode:"credit"};if(!num(S.whatif.amount))S.whatif.amount="";save(STORE_DRAFT,S);location.hash="#/new"}
   if(b.dataset.act==="dl"&&r){download(slug(r.lender.name)+"-"+r.lender.quoteDate+".md",reportMd(r,load(STORE_HZ,7)))}
   if(b.dataset.act==="del"&&r){
     putReports(list.filter(function(x){return x.id!==id}));updateCount();renderSaved();
